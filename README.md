@@ -183,7 +183,7 @@ Faça cópia do banco antes.
 
 O que ainda não foi testado:
 
-- **MySQL:** não testado. O CI roda a suíte em MySQL 8.4, mas ainda não teve nenhuma execução.
+- **MySQL:** a primeira execução do CI, em MySQL 8.4, passou em 232 de 233 testes, inclusive nos pedidos simultâneos. O que falhou dependia da ordem das linhas e foi corrigido; falta a execução que confirma.
 - **SMTP, S3 e login com Google** de verdade: nunca ligados a um serviço real. O Google é testado com o retorno simulado.
 - **Servidor web de produção** (nginx, Apache, FrankenPHP) e proxy reverso real: não testados.
 - **Navegadores:** as telas foram conferidas em Chromium, Firefox e WebKit sem janela, e a jornada completa de cliente e dono, só em Chromium. Safari de verdade, celular físico e leitor de tela ficaram de fora.
