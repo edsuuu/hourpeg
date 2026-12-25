@@ -23,6 +23,7 @@ const heading = (page, name) => page.getByRole('heading', { name, exact: true })
 const button = (page, name) => page.getByRole('button', { name, exact: true }).first();
 const notice = (page, text) => page.getByText(text).first().waitFor();
 const hang = (page) => page.route(/livewire.*update/, () => {});
+const slow = (page) => page.route(/livewire.*update/, (route) => setTimeout(() => route.continue().catch(() => {}), 400));
 const offline = (page) => page.route(/livewire.*update/, (route) => route.abort());
 
 /** O resultado de salvar: o aviso ou o primeiro campo recusado tem o foco e está inteiro à vista, com o erro dele. */
@@ -38,6 +39,12 @@ async function answer(page, name) {
             return [top + 1, bottom - 1].every((y) => element.contains(document.elementFromPoint(left + 20, y)));
         }));
     if (!isInSight) throw new Error(`"${name}" is out of sight`);
+}
+
+/** O título chega antes de o Livewire ligar o formulário; o que for escrito ou enviado nesse meio se perde. */
+async function openWorkHours(page) {
+    await page.getByRole('link', { name: 'Expediente' }).first().click();
+    await page.waitForFunction(() => document.getElementById('periods.0.0.ends')?._x_model);
 }
 
 /** Abre uma tela do painel já com a pessoa dentro. `then` faz o resto do caminho. */
@@ -242,14 +249,12 @@ const offer = [
         await page.getByRole('heading', { name: /^Expediente de/ }).waitFor();
     }),
     panel('work-hours-saved', '/profissionais', async (page) => {
-        await page.getByRole('link', { name: 'Expediente' }).first().click();
+        await openWorkHours(page);
         await button(page, 'Salvar expediente').click();
         await answer(page, 'Expediente salvo.');
     }),
     panel('work-hours-error', '/profissionais', async (page) => {
-        await page.getByRole('link', { name: 'Expediente' }).first().click();
-        // O título chega antes de o Alpine ligar o campo; o que for escrito nesse meio se perde.
-        await page.waitForFunction(() => document.getElementById('periods.0.0.ends')?._x_model);
+        await openWorkHours(page);
         await page.locator('[id="periods.0.0.starts"]').fill('10:00');
         await page.locator('[id="periods.0.0.ends"]').fill('09:00');
         await button(page, 'Salvar expediente').click();
@@ -272,7 +277,10 @@ const offer = [
     }),
     panel('procedure-saved', '/procedimentos', async (page) => {
         await drawer(page, 'Editar', 'Editar procedimento');
+        await slow(page);
         await submit(page, 'Salvar');
+        // A folha fecha num segundo pedido: o aviso tem de continuar na página depois dela.
+        await page.locator('dialog[open]').waitFor({ state: 'hidden' });
         await notice(page, 'Alteração salva.');
     }),
     panel('procedure-with-booking', '/procedimentos', async (page) => {
@@ -323,6 +331,16 @@ const hours = [
 const account = [
     panel('users', '/usuarios'),
     panel('profile', '/perfil'),
+    panel('profile-refused-after-saved', '/perfil', async (page) => {
+        await page.waitForFunction(() => document.getElementById('name')?._x_model);
+        await button(page, 'Salvar dados').click();
+        await notice(page, 'Alteração salva.');
+        await slow(page);
+        await page.locator('#name').fill('   ');
+        await button(page, 'Salvar dados').click();
+        await page.locator('#name-error').waitFor();
+        await page.waitForFunction(() => !document.querySelector('[data-status]:not(:empty)'), null, { timeout: 1_000 });
+    }),
     panel('business-page', '/', (page) => drawer(page, 'Editar página', 'Página do negócio')),
     panel('drawer-offline', '/procedimentos', async (page) => {
         await drawer(page, 'Criar procedimento', 'Criar procedimento');

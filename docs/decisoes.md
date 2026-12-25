@@ -237,3 +237,12 @@ O plano foi reprovado com 13 pontos. Todos procedem e foram corrigidos em `objet
 - **O símbolo ganhou o pino.** Era um bloco solto sobre a régua do dia; o traço do meio agora sobe até ele e o prende. Cores e formas são as mesmas.
 - **Portas 4720 a 4729 nos testes e em `qa/`,** no lugar de 4270 a 4279, para este projeto e o anterior rodarem na mesma máquina.
 - **As telas de `docs/evidencias/design/` e de `site/assets/` foram regravadas** com o nome novo. Doze imagens de `docs/evidencias/qa/`, de uma jornada feita à mão antes da troca, saíram por mostrar nomes antigos; o relato delas continua em `docs/validacao.md`.
+
+## 2026-12-25, a primeira execução do CI
+
+- **MySQL não mostrou defeito do produto.** Passaram 232 de 233 testes, inclusive os 80 pedidos simultâneos. O que falhou comparava uma lista sem pedir ordem: o SQLite devolve na ordem de criação, e o MySQL, pela chave, que é sorteada. O teste passou a pedir a ordem. Nenhuma tabela, coluna, migration ou regra mudou.
+- **"Alteração salva." vale por 4 segundos, onde a pessoa estiver.** A folha do catálogo só fecha com a resposta de um segundo pedido. Com rede de verdade o aviso era escrito nela e sumia junto, em 0,1 a 0,2 s. Agora ele passa para o topo da página quando a folha fecha e volta depois de um "Carregando". Uma falha o apaga.
+- **O calendário mede a própria coluna, não a janela.** A barra de rolagem clássica (Linux e Windows) tira 15 px, que a consulta por largura da janela não vê, e o dia ficava com 42 px. Até 287 px de coluna, ele vai de borda a borda e sem vão entre os dias.
+- **No horário estreito da agenda o telefone diminui até caber,** de 14 para 12,7 px no pior caso (janela de 320 px com barra). Ele continua sem quebrar linha.
+- **O roteiro do expediente espera o Livewire ligar o formulário.** Na segunda execução, o Chromium em 1024 px não achou o aviso de salvo. O roteiro clicava logo depois de trocar de tela, e o que é enviado antes de o formulário ligar se perde.
+- **Um envio novo apaga o "Alteração salva." anterior.** Sem isso, um campo recusado em menos de 4 segundos aparecia junto com o aviso de sucesso.
