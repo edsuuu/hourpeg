@@ -1,4 +1,4 @@
-// Fotos da página em site/, só para olhar o desenho: node qa/shots.mjs
+// Fotos da página em site/, só para olhar o desenho: node qa/shots.mjs desktop phone (sem nome, valem todas).
 import { createReadStream, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
@@ -27,7 +27,7 @@ const CASES = [
     { name: 'phone-reduced', width: 375, height: 812, reducedMotion: 'reduce' },
     { name: 'desktop-no-js', width: 1440, height: 900, javaScriptEnabled: false },
 ];
-for (const { name, width, height, ...options } of CASES) {
+for (const { name, width, height, ...options } of CASES.filter(({ name }) => process.argv.length < 3 || process.argv.includes(name))) {
     const context = await browser.newContext({ viewport: { width, height }, locale: 'pt-BR', ...options });
     const page = await context.newPage();
     page.on('console', (message) => ['error', 'warning'].includes(message.type()) && console.log(`${name} console ${message.type()}: ${message.text()}`));
