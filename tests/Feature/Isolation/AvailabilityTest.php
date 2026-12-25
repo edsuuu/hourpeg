@@ -129,7 +129,7 @@ final class AvailabilityTest extends TestCase
     {
         Livewire::test(BusinessRules::class)->set('slotInterval', '15')->call('save')->assertHasNoErrors();
 
-        $slotIntervals = Tenant::query()->get()->mapWithKeys(fn (Tenant $tenant): array => [$tenant->name => $tenant->rules()->slotInterval]);
+        $slotIntervals = Tenant::query()->orderBy('name')->get()->mapWithKeys(fn (Tenant $tenant): array => [$tenant->name => $tenant->rules()->slotInterval]);
         $this->assertSame(['Negócio a' => 15, 'Negócio b' => 30], $slotIntervals->all());
     }
 
