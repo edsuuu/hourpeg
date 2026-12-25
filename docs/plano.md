@@ -1,0 +1,119 @@
+# Plano
+
+Nove tarefas. Branch `feat/agendamento`, nunca a `main`. Commits de uma linha, só com os arquivos da tarefa. Critérios (CA) em `docs/objetivo.md`, decisões (D) e defeitos (B) em `docs/arquitetura.md`.
+
+Ordem: T1, depois T2, T3 e T4 em paralelo, depois T5 e T6 em paralelo, depois T7, T8 e T9.
+
+## Regras para todas
+
+- Nesta máquina, servidor só em `127.0.0.1`, portas 4720 a 4729. O `.env.example` continua em 8000.
+- Teste ou script que sobe servidor escolhe na hora uma porta livre entre 4720 e 4729, nunca fixa, e usa um banco só dele: arquivo SQLite novo em `storage/framework/testing/`, migrado e semeado pelo próprio teste e apagado no fim pelo caminho que ele criou. Porta, `APP_URL` e banco vão para o servidor por variável de ambiente. Com `DB_CONNECTION=mysql`, vale o banco do job de CI. O servidor é encerrado pelo PID, também quando o teste falha. O apoio para isso fica em `tests/Support/`, feito na T1.
+- Tarefas paralelas dividem a mesma pasta. Por isso T2 a T6 provam só os próprios testes, com o `--filter` escrito na Prova. A suíte inteira roda na T1 e da T7 em diante, quando ninguém mais mexe na pasta.
+- Suíte, `composer install` e `npm ci` passam pela fila de comandos pesados do programa. Navegador para print e vídeo é o Chrome instalado, sem janela (`chromium.launch({ channel: 'chrome' })`), pela fila de tela.
+- Cada tarefa de back que cria tela entrega junto o teste de isolamento dela em `tests/Feature/Isolation/`, em arquivo próprio. `CompletenessTest`, que reprova componente Livewire ausente dessa pasta, nasce e roda no começo da T5, com T2, T3 e T4 prontas.
+- Duas tarefas paralelas não editam o mesmo arquivo. `app/Models/Tenant.php`, `config/tenancy.php`, `bootstrap/app.php` e `app/Livewire/Modal.php` têm dono escrito abaixo.
+- Formulário criado por T3 e T5 é página ou seção da própria tela. Quem leva para o painel lateral e inclui na lista do `Modal` é a T7.
+- Nada de `/Users`, usuário da máquina, nome ou e-mail real em arquivo, print, vídeo ou commit. Dados de demonstração inventados.
+- Decisão tomada no caminho vai em `docs/decisoes.md`, uma linha.
+
+## T1. Fio de ponta a ponta: reservar no link de demonstração
+
+- **Papel:** dev-back. **Modelo:** opus. **Effort:** high. **Depende de:** nada.
+- **Resultado:** em clone limpo, `composer setup` e `composer dev` sobem o sistema em SQLite. Em `studio-demo.localhost` o cliente escolhe procedimento, profissional, dia e horário e confirma, numa tela funcional ainda sem acabamento. Pedidos simultâneos não se sobrepõem, o pedido Livewire enxerga só o negócio do subdomínio e subdomínio desconhecido volta para o domínio central com a porta. Fecha B1, B2, B5, B20 e B25, e a parte de B18 e B19 que está no `.env.example`, em `central_domains` e no seeder. Cobre CA1, CA2 (suíte), CA4, CA9, CA11, CA12, CA28 e CA29.
+- **Faz:**
+  - Base (D1): tira `barryvdh/laravel-debugbar` e `DEBUGBAR_ENABLED`, sobe `laravel/tinker` para `^3.0` e `laravellegends/pt-br-validator` para `^13.0`, troca `config.platform.php` para 8.4.0 e confere a resolução com `composer update`. Remove `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `axios`, `CreateSegment`, `PlanSeeder` e os testes de exemplo.
+  - Ambiente: SQLite com WAL, `busy_timeout` e `IMMEDIATE` na linha que já existe em `config/database.php` (D6). `.env.example` com `APP_URL=http://localhost:8000`, sem `APP_TIMEZONE` e sem `GOOGLE_REDIRECT_URI`, com `TRUSTED_PROXIES` vazio. Proxies confiáveis lidos de `config('app.trusted_proxies')`, para valer com `config:cache` (D21). `central_domains` a partir de `APP_BASE_DOMAIN`. Subdomínio desconhecido volta para `APP_URL`, com esquema e porta (B25).
+  - Isolamento: models com `TenantOwned` (D4), trocando `Business` por `Tenant`. `TenancyOnTenantHost` na rota do Livewire (D3) e na lista de prioridade de `TenancyServiceProvider`, junto dos middlewares do stancl (D25).
+  - Dados: todas as migrations da seção 3, com `bookings.id` em ULID, as cópias `customer_name`, `customer_phone` e `customer_email`, `restrictOnDelete` em `procedure_id` e `professional_id` e sem `token_hash`. `Tenant::rules()` com os valores iniciais da seção 3 quando a chave falta (D24).
+  - Reserva: `Rules` e `Availability` puros. `ReserveTime` com reserva e bloqueio (D5): recusa início ou duração fora de múltiplo de 5 minutos, acha o cliente com `firstOrCreate` pelo e-mail em minúsculas sem alterar a ficha (D22) e traduz para "horário ocupado" só a violação da chave de `booking_slots`. `Clients\Schedule` com as etapas.
+  - Demonstração: `DemoSeeder` só em `local`, com dois negócios, senha gerada e mostrada no terminal (B19). Scripts `setup`, `dev` e `test` no `composer.json`.
+- **Arquivos:** `composer.json`, `composer.lock`, `package.json`, `package-lock.json`, `.env.example`, `phpunit.xml`, `config/{app,database,tenancy,livewire}.php`, `bootstrap/{app,providers}.php`, `app/Providers/{AppServiceProvider,TenancyServiceProvider}.php`, `app/Http/Middleware/TenancyOnTenantHost.php`, `app/Models/**`, `app/Domain/Scheduling/**`, `app/Actions/{ReserveTime,SlotTaken}.php`, `app/Livewire/Clients/Schedule.php`, `resources/views/livewire/clients/schedule.blade.php`, `resources/views/scheduling/clients/schedule.blade.php`, `routes/tenant.php`, `routes/tenant/{public,panel,agenda}.php`, `database/migrations/**`, `database/factories/**`, `database/seeders/**`, `tests/Unit/Scheduling/**`, `tests/Feature/{BookingTest,ConcurrencyHttpTest,LivewireTenancyHttpTest,FailClosedTest}.php`, `tests/Support/**`, `tests/TestCase.php`, `docs/decisoes.md`.
+- **Testes que não podem faltar:**
+  - `ConcurrencyHttpTest` sobe `php artisan serve` com 8 workers em porta livre e banco próprio, dispara 80 pedidos HTTP ao mesmo tempo contra a página pública e confere no banco zero sobreposição, zero erro 500 e a mensagem de quem perdeu. Com `DB_CONNECTION=mysql` usa o banco do CI. Ponto de partida em `docs/prototipos/`.
+  - `LivewireTenancyHttpTest` faz o pedido Livewire por HTTP em dois subdomínios e confere que o negócio já está identificado quando o grupo `web` roda.
+  - `BookingTest`: duas reservas com o mesmo e-mail e nomes diferentes mantêm cada uma o seu nome e telefone, e a ficha do cliente não muda; reserva e bloqueio de 30 minutos a partir de 09:03 são recusados sem gravar intervalo; com expediente trocado de 09:05 para 09:00, a reserva das 09:30 perde para a das 09:05 que já existia.
+  - Subdomínio desconhecido pedido em `nao-existe.localhost:8000` redireciona para `http://localhost:8000`.
+- **Prova:** `composer setup && composer test && php artisan test --filter='ConcurrencyHttp|LivewireTenancyHttp|FailClosed'`
+
+## T2. Segurança e isolamento do que já existe
+
+- **Papel:** dev-back. **Modelo:** opus. **Effort:** high. **Depende de:** T1.
+- **Resultado:** acesso, catálogo, usuários, negócios, perfil e "meu link" funcionam, cada negócio só com os seus dados, sem S3 e sem Google. Uma instalação só migrada aceita cadastro e ganha o primeiro administrador por comando. Fecha B3, B4, B6 a B19, B21, B22 e B24. Cobre CA2 (instalação hospedada), CA13, CA14 (login), CA15, CA16, CA23, CA26, CA27 (telas existentes), CA30 a CA32, CA34 nas telas tocadas e CA37.
+- **Faz:**
+  - Acesso: `EnsureUserBelongsToTenant` no fim do grupo `web`, em `bootstrap/app.php`, decidindo pelo host e falhando fechado (seção 6). Token de entrada entre domínios com negócio, uso único e 1 minuto. Login com limite. Redefinição pelo `Password::broker()`. Google opcional e sem `stateless()` (D14), com o retorno montado pela rota e por `APP_URL` e sem `GOOGLE_REDIRECT_URI` em `config/services.php` (B24).
+  - Cadastro: sem validação por DNS, com subdomínios reservados, com o campo de fuso já em `America/Sao_Paulo` e as regras iniciais gravadas (D24). Atribui o papel `owner`.
+  - Papéis (D13): `central-admin` e `owner` criados em migration; `PermissionSeeder_001` sai. Comando `php artisan admin:create`, que pergunta nome, e-mail e senha sem eco. `DemoSeeder` passa a atribuir os papéis. Visualizador de log só para `central-admin`.
+  - Painel: `Modal` com lista fixa e `#[Locked]` nos ids. Trait `InteractsWithTenant` nos formulários. Catálogo de procedimentos e produtos funcionando, com unicidade por negócio e duração em minutos; procedimento com reserva não é apagado, a tela explica e oferece desativar (D23). `Users` sem `uuid` da URL para quem é de negócio. Logo no disco `public`, em `logos/{tenant_id}/`, e fim da rota `image/{path}/{id}`. Sessões do perfil sem `jenssegers/agent`. Aba de planos e `CompleteProfile` removidos. Auditoria sem senha.
+  - Licença e terceiros: `lang/pt_BR` escrito do zero, só com as chaves usadas, e `lucascudo/laravel-pt-br-localization` fora (D15). `LicensesTest` lê o `composer.lock`, com produção e desenvolvimento, e reprova pacote em que todas as licenças sejam GPL ou AGPL. Sai a linha do `@import` do Google Fonts em `resources/css/app.css`; o resto do arquivo é da T6. `app.js` sem `touchmove` e sem os dados do estúdio. `viewport` sem bloqueio de zoom. CDNs fora das telas tocadas. `multi-tenant.conf` apagado.
+- **Arquivos:** `app/Http/Controllers/AuthProvidersController.php`, `app/Http/Middleware/EnsureUserBelongsToTenant.php`, `bootstrap/app.php`, `app/Console/Commands/CreateAdmin.php`, `app/Livewire/{Auth,Catalog,Tenants,Users,Profile}/**`, `app/Livewire/Modal.php`, `app/Livewire/Concerns/InteractsWithTenant.php`, `app/Livewire/Actions/Logout.php`, `app/Providers/AuthServiceLogViewerProvider.php`, `app/Services/**`, `app/Traits/WithUIEvents.php`, `routes/{web,auth}.php`, `routes/tenant/panel.php`, `resources/views/livewire/{auth,catalog,tenants,users,profile}/**`, `resources/views/livewire/modal.blade.php`, `resources/views/scheduling/**` (menos `clients/`), `resources/views/layout/**`, `resources/js/**`, `resources/css/app.css` (só a linha 1), `lang/**`, `config/{services,filesystems,permission,auth,session}.php`, `database/migrations/*_create_roles.php`, `database/seeders/{DemoSeeder,PermissionSeeder_001}.php`, `tests/Feature/Auth/**`, `tests/Feature/Catalog/**`, `tests/Feature/Isolation/{Panel,Catalog,Access}Test.php`, `tests/Unit/LicensesTest.php`, `multi-tenant.conf`. Não edita `app/Models/Tenant.php` nem `config/tenancy.php`.
+- **Testes que não podem faltar:**
+  - `Isolation/AccessTest`: pedido Livewire por HTTP com a sessão de um usuário de A no host de B responde 403 e nada muda no banco; o mesmo usuário no host de A passa.
+  - `Auth/`: cadastro com o banco só migrado, sem seeder, cria negócio com papel `owner`, fuso `America/Sao_Paulo` e regras iniciais; às 10h de São Paulo, com um profissional das 9h às 18h, o primeiro horário oferecido respeita a antecedência em hora local. `admin:create` cria usuário `central-admin`, e só ele abre a lista de negócios.
+  - `Catalog/`: apagar procedimento com reserva é recusado com a mensagem e a reserva continua.
+- **Prova:** `php artisan test --filter='Auth|Catalog|PanelTest|AccessTest|LicensesTest' && ! git grep -n -i -w -E 'openWhatsApp|cdnjs|googleapis|pravatar|stateless|user-scalable=no' -- app resources routes database lang ':!resources/views/scheduling/dashboard'`
+
+## T3. Disponibilidade do negócio: profissionais, expediente, folgas, bloqueios e regras
+
+- **Papel:** dev-back. **Modelo:** sonnet. **Effort:** high. **Depende de:** T1.
+- **Resultado:** o dono cadastra profissionais e o que cada um faz, o expediente por dia da semana com até dois períodos, folgas de dias inteiros, bloqueios de trecho do dia e as regras do negócio; a página pública passa a refletir tudo isso. Cobre CA17, CA18, CA19, CA22 e CA33.
+- **Faz:** telas do painel em `Agenda/`; expediente com início e fim validados em múltiplos de 5 minutos (D5); desativar profissional lista as reservas futuras dele, como na folga, sem apagá-lo (D23); folga criada com a trava do profissional e com a lista das reservas do período (D9); bloqueio pelo `ReserveTime::block`, limitado a um dia e com minuto múltiplo de 5; regras gravadas em `tenants.data` por `Tenant::update` (D17), com fuso em `<select>` de `DateTimeZone::listIdentifiers()` e limites: grade 15, 30 ou 60, antecedência de 0 a 10080 min, janela de 1 a 365 dias, prazo de 0 a 168 h; testes de fuso em `America/Sao_Paulo`, `America/Manaus`, `America/Noronha` e `Europe/Lisbon` no dia da mudança de horário.
+- **Arquivos:** `app/Livewire/Agenda/{Professionals,WorkHours,TimeOffs,Blocks,BusinessRules}.php`, `resources/views/livewire/agenda/{professionals,work-hours,time-offs,blocks,business-rules}.blade.php`, `resources/views/scheduling/agenda/**`, `app/Actions/CreateTimeOff.php`, `routes/tenant/agenda.php`, `tests/Feature/Availability/**`, `tests/Unit/Scheduling/TimezoneTest.php`, `tests/Feature/Isolation/AvailabilityTest.php`. Não edita `app/Models/Tenant.php`, `app/Actions/ReserveTime.php` nem `app/Livewire/Modal.php`.
+- **Testes que não podem faltar:** expediente começando 09:03 é recusado no formulário; desativar profissional com reserva futura mostra a reserva na lista e ela continua na agenda.
+- **Prova:** `php artisan test --filter='Disponibilidade|Fuso'`
+
+## T4. Ciclo da reserva: link do cliente, remarcar, cancelar e e-mails
+
+- **Papel:** dev-back. **Modelo:** sonnet. **Effort:** high. **Depende de:** T1.
+- **Resultado:** o cliente recebe a confirmação com o link, remarca e cancela por ele até o prazo; o negócio é avisado; o lembrete sai 24 h antes, uma vez; todo e-mail ao cliente leva o link. Cobre CA5, CA6, CA7, CA10, CA14 (reserva), CA24 e CA25.
+- **Faz:**
+  - Link (D10): `Booking::manageUrl()` deriva o token com `hash_hmac` da `APP_KEY`, do negócio e do ULID e monta a URL com `tenant_route`; página `r/{reserva}/{token}` confere com `hash_equals` e responde 404 no resto. A tela de confirmação mostra o link.
+  - `RescheduleBooking` troca os intervalos na mesma transação (D7), mantém profissional e duração gravados, aceita procedimento inativo e recusa profissional desativado com a mensagem do CA6 (D23). `CancelBooking` com prazo para o cliente e sem prazo para o negócio.
+  - E-mails: um Mailable por aviso, na fila, depois do commit, com hora no fuso do negócio e nome, telefone e e-mail lidos da própria reserva (D22). O Mailable recebe a reserva, nunca o link. `QueueTenancyBootstrapper` como único bootstrapper (D12), com teste que roda `queue:work` de verdade na fila em banco. Lembrete por `UPDATE` condicional, agendado a cada 5 minutos em `routes/console.php`, percorrendo os negócios com `$tenant->run()`.
+  - Limite (D21): valor em `config/booking.php` (`BOOKING_RATE_LIMIT`, padrão 10 por minuto), chave com negócio e IP.
+  - Concorrência: a corrida de remarcação entra no `ConcurrencyHttpTest`, que passa a subir o servidor com `BOOKING_RATE_LIMIT` alto e a afirmar que nenhum dos 80 pedidos parou no limite.
+- **Arquivos:** `app/Actions/{ReserveTime,RescheduleBooking,CancelBooking,RemindBookings,TooLateToCancel}.php`, `app/Mail/**`, `resources/views/mail/**`, `app/Livewire/Clients/{Schedule,ManageBooking}.php`, `resources/views/livewire/clients/manage-booking.blade.php`, `resources/views/scheduling/clients/manage-booking.blade.php`, `routes/tenant/public.php`, `routes/console.php`, `config/{tenancy,queue,mail,booking}.php`, `app/Models/Booking.php`, `tests/Feature/{Reschedule,Cancel,Notices}/**`, `tests/Feature/{ConcurrencyHttpTest,BookingLimitTest}.php`, `tests/Feature/Isolation/BookingTest.php`.
+- **Testes que não podem faltar:**
+  - `BookingLimitTest`: a 11ª confirmação no minuto, do mesmo IP no mesmo negócio, lê o pedido de espera, não grava e não enfileira e-mail; outro negócio no mesmo IP continua reservando; com `TRUSTED_PROXIES` preenchido, dois clientes atrás do proxy contam separado.
+  - `Notices/`: o lembrete e a remarcação feita pelo dono trazem o mesmo link da confirmação; o conteúdo da tabela `jobs` não contém o token.
+  - `Reschedule/`: reserva de procedimento desativado remarca com a duração original; reserva de profissional desativado não remarca e cancela.
+- **Prova:** `php artisan test --filter='Reschedule|Cancel|Notices|ConcurrencyHttp|BookingLimit|BookingTest'`
+
+## T5. Agenda do painel e clientes
+
+- **Papel:** dev-back. **Modelo:** sonnet. **Effort:** medium. **Depende de:** T2, T3, T4.
+- **Resultado:** o dono vê o dia e a semana por profissional no fuso do negócio, abre uma reserva, cancela e remarca; consulta clientes com busca e histórico, edita nome e telefone e exclui quem não tem reserva futura. O painel inicial mostra a agenda de hoje com números reais, e o da administração central mostra contagens reais. Fecha B15. Cobre CA20, CA21 e a parte de CA26 e CA27 dessas telas.
+- **Faz:** começa por `CompletenessTest`, rodado com T2, T3 e T4 prontas; consulta por sobreposição em um scope só, `Booking::overlapping`; agenda e histórico mostram o nome e o telefone gravados na reserva (D22); excluir cliente limpa essas cópias nas reservas antigas dele; cancelar e remarcar pelas Actions da T4; atualização da agenda com `wire:poll` de 30 s; remove os números inventados e o Chart.js.
+- **Arquivos:** `app/Livewire/Agenda/{Calendar,BookingDetails,Customers}.php`, `resources/views/livewire/agenda/{calendar,booking-details,customers}.blade.php`, `app/Livewire/Dashboard.php`, `resources/views/livewire/dashboard.blade.php`, `resources/views/scheduling/dashboard/dashboard.blade.php`, `routes/tenant/agenda.php`, `tests/Feature/Agenda/**`, `tests/Feature/Isolation/{Agenda,Completeness}Test.php`.
+- **Prova:** `php artisan test --filter='Completude|Agenda|Clientes' && ! git grep -n cdnjs -- resources`
+
+## T6. Design system e telas do cliente no celular
+
+- **Papel:** dev-front. **Modelo:** opus. **Effort:** high. **Depende de:** T2, T3, T4.
+- **Resultado:** página do negócio, agendar, confirmação, gerir reserva, páginas de erro e e-mails com a identidade da seção 10: régua do dia, fichas de horário, Gabarito e Inter servidas pelo app. Funciona em 375 px, com teclado, sem pedido a terceiros. Cobre CA3, CA8, CA34, CA35 e CA36 nas telas públicas.
+- **Faz:** tokens em `@theme`; fontes pelo `@fontsource-variable` com a licença copiada; componentes Blade usados mais de uma vez (botão, campo, ficha, régua, aviso); os seis estados de cada tela, mais o limite de tentativas e o aviso de profissional desativado; movimento com `prefers-reduced-motion`; `docs/design-system.html` vivo com tokens e componentes; scripts de QA com o Chrome instalado: `qa/screens.mjs` (prints em 375, 768 e 1440), `qa/a11y.mjs` (axe) e `qa/contrast.mjs`. Abre as imagens, corrige e só então guarda.
+- **Arquivos:** `resources/css/app.css`, `package.json`, `package-lock.json`, `vite.config.js`, `resources/views/layout/guest.blade.php`, `resources/views/components/**`, `resources/views/livewire/clients/**`, `resources/views/livewire/tenants/link-tenant.blade.php`, `resources/views/mail/**`, `resources/views/vendor/**`, `resources/views/errors/**`, `qa/{screens,a11y,contrast}.mjs`, `docs/design-system.html`, `docs/evidencias/design/public-*`.
+- **Prova:** `npm run build && node qa/contrast.mjs && node qa/a11y.mjs public && node qa/screens.mjs public && php artisan test --filter='BookingTest|Reschedule|Cancel|Notices'`
+
+## T7. Painel, acesso e página inicial revisados tela a tela
+
+- **Papel:** dev-front. **Modelo:** sonnet. **Effort:** high. **Depende de:** T5, T6.
+- **Resultado:** todas as telas do painel, as de acesso e a página inicial do domínio central usam o design system, com menu só de links que existem, painel lateral para criar e editar, tabela que vira lista em 375 px e os seis estados. Cobre CA35 e CA36 no restante e CA38.
+- **Faz:** layout e menu do painel; agenda com a régua do dia; formulários da T3 e da T5 no painel lateral, incluídos na lista do `Modal`; página inicial com o produto na primeira dobra; remove `welcome.blade.php`; `ProductNameTest` define `APP_NAME` com um valor único, abre a página inicial, as telas de acesso, o painel, a página pública e cada e-mail, e confere o valor no título, no cabeçalho e no rodapé.
+- **Arquivos:** `resources/views/layout/{app,navbar-auth-desktop,navbar-auth-mobile,navbar-links}.blade.php`, `resources/views/livewire/{auth,catalog,users,profile,agenda}/**`, `resources/views/livewire/tenants/{tenants,forms/**}.blade.php`, `resources/views/livewire/{modal,dashboard}.blade.php`, `resources/views/scheduling/**`, `resources/views/welcome.blade.php`, `app/Livewire/Modal.php`, `tests/Feature/ProductNameTest.php`, `docs/evidencias/design/{panel,access,home}-*`.
+- **Prova:** `node qa/a11y.mjs panel && node qa/screens.mjs panel && php artisan test --filter=ProductName && composer test`
+
+## T8. README, licença, comunidade, CI e página do projeto
+
+- **Papel:** dev-front. **Modelo:** sonnet. **Effort:** high. **Depende de:** T7.
+- **Resultado:** quem nunca viu o projeto instala e usa pelo README; o repositório está pronto para publicar. Fecha B23. Cobre CA39, CA40 e CA41.
+- **Faz:** `README.md` do projeto (o que é, instalar, usar, limites conhecidos e hospedar: MySQL, S3, SMTP, Google, fila e agendador, `APP_URL` com esquema e porta, `php artisan migrate --force` seguido de `php artisan admin:create`, `TRUSTED_PROXIES` atrás de proxy reverso, `BOOKING_RATE_LIMIT`, e o aviso de que trocar a `APP_KEY` invalida os links já enviados) e `README.en.md` curto; `LICENSE` MIT; `NOTICE` com fontes e pacotes de terceiros; `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, modelos de issue e de PR; `docs/primeiras-tarefas.md`; CI com a suíte em SQLite e em MySQL 8.4, incluindo `ConcurrencyHttpTest` nos dois, Pint e `npm run build`; Pages com `upload-pages-artifact` e `deploy-pages` em jobs separados; `qa/record.mjs`, que grava os prints e o vídeo dos dois celulares e da agenda; `site/` em HTML e CSS sem build, com esse vídeo na primeira dobra, título em Gabarito, fontes e licenças em `site/assets/` e link para os limites conhecidos; `composer.json` com nome, descrição e licença do projeto.
+- **Arquivos:** `README.md`, `README.en.md`, `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/**`, `site/**`, `qa/{record,site}.mjs`, `docs/primeiras-tarefas.md`, `composer.json`, `.gitignore`.
+- **Prova:** `composer test && node qa/record.mjs && node qa/site.mjs && test -f LICENSE && ! git grep -n -I -E '/Users/|/home/[a-z]' -- . ':!docs/plano.md'`
+
+## T9. QA em clone limpo, com prints e vídeo reais
+
+- **Papel:** qa. **Modelo:** opus. **Effort:** high. **Depende de:** T8.
+- **Resultado:** `docs/validacao.md` com os 41 critérios, cada um com o comando ou a evidência, a saída e a data, e o que ficou não testado escrito como não testado. Prints e vídeo regravados do produto rodando, em `docs/evidencias/` e `site/assets/`.
+- **Faz:** clona a branch numa pasta temporária nova e segue só o README; roda a suíte e a corrida HTTP três vezes; repete a instalação como hospedada, com `APP_ENV=production`, banco só migrado e `admin:create`, e cadastra um negócio nela; percorre no Chrome, em 375, 768 e 1440 px, o cliente (agendar, remarcar, cancelar, horário perdido para outro celular, segunda reserva com o mesmo e-mail e outro nome) e o dono (cadastro, procedimento, profissional, expediente, folga, bloqueio, agenda, clientes, desativar procedimento e profissional com reserva); tenta furar o isolamento com dois negócios, trocando id, subdomínio, snapshot, token e levando o cookie de sessão de um para o host do outro; confere e-mails pelo log e pelo `queue:work`, com o link em cada um; abre cada imagem e reprova texto cortado, sobreposição, rolagem horizontal e contraste abaixo de AA; devolve os defeitos ao dev da tarefa, sem corrigir código do produto; encerra servidor e navegador pelo PID e apaga a pasta temporária pelo caminho escrito por extenso.
+- **Arquivos:** `docs/validacao.md`, `docs/evidencias/**`, `site/assets/**` (só mídia regravada).
+- **Prova:** `node qa/record.mjs && node qa/a11y.mjs && node qa/site.mjs && composer test`, com a saída colada em `docs/validacao.md`

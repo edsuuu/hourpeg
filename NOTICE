@@ -1,0 +1,38 @@
+Componentes de terceiros que vão junto com este projeto ou que ele usa. Cada um mantém a sua licença.
+As versões exatas estão em composer.lock e package-lock.json.
+
+Arquivos de terceiros guardados no repositório
+
+- Fonte Gabarito, (c) The Gabarito Project Authors, SIL Open Font License 1.1.
+  Cópia em site/assets/gabarito.woff2; licença em site/assets/gabarito.txt e public/licenses/gabarito.txt.
+- Fonte Inter, (c) The Inter Project Authors, SIL Open Font License 1.1.
+  Cópia em site/assets/inter.woff2; licença em site/assets/inter.txt e public/licenses/inter.txt.
+- public/vendor/log-viewer: arquivos publicados pelo pacote opcodesio/log-viewer, MIT.
+- Arquivos iniciais do esqueleto do Laravel, (c) Taylor Otwell, MIT.
+
+Pacotes PHP usados em produção (instalados pelo Composer)
+
+- laravel/framework, laravel/socialite, laravel/tinker: MIT
+- livewire/livewire (inclui o Alpine.js): MIT
+- stancl/tenancy: MIT
+- spatie/laravel-permission: MIT
+- owen-it/laravel-auditing: MIT
+- opcodesio/log-viewer: MIT
+- blade-ui-kit/blade-heroicons (ícones Heroicons): MIT
+- laravellegends/pt-br-validator: MIT
+- league/flysystem-aws-s3-v3, league/flysystem-read-only: MIT
+
+As dependências indiretas usam MIT, BSD-3-Clause ou Apache-2.0. Os pacotes da Nette, oferecidos sob
+BSD-3-Clause ou GPL, são usados sob a BSD-3-Clause.
+
+Fontes e ferramentas de tela (npm)
+
+- @fontsource-variable/gabarito, @fontsource-variable/inter: OFL-1.1
+- tailwindcss, vite, laravel-vite-plugin: MIT
+
+Só em desenvolvimento e teste, sem ir para a instalação
+
+- phpunit/phpunit, mockery/mockery: BSD-3-Clause
+- fakerphp/faker, laravel/pail, laravel/pint, laravel/sail, nunomaduro/collision, concurrently: MIT
+- playwright-core: Apache-2.0
+- axe-core: MPL-2.0

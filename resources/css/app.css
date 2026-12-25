@@ -1,0 +1,883 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/gabarito';
+@import '@fontsource-variable/inter';
+
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Gabarito Variable', 'Inter Variable', ui-sans-serif, sans-serif;
+
+    --color-canvas: #F3F6FB;
+    --color-surface: #FFFFFF;
+    --color-tint: #E4EEFC;
+    --color-ink: #0B1A30;
+    --color-ink-soft: #44556E;
+    --color-line: #D3DDEB;
+    --color-accent: #0A5FD6;
+    --color-on-accent: #FFFFFF;
+    --color-booked: #043873;
+    --color-on-booked: #FFFFFF;
+    --color-ok: #0B7A4B;
+    --color-ok-bg: #E3F6EC;
+    --color-warn: #8A5300;
+    --color-warn-bg: #FFF3D1;
+    --color-danger: #B3261E;
+    --color-danger-bg: #FDECEA;
+    --color-on-danger: #FFFFFF;
+
+    /* Três tamanhos de Gabarito: nome, pergunta da etapa e hora escolhida. */
+    --text-title: 1.375rem;
+    --text-title--line-height: 1.2;
+    --text-question: 1.75rem;
+    --text-question--line-height: 1.15;
+    --text-hour: 2.5rem;
+    --text-hour--line-height: 1;
+
+    --radius-field: 12px;
+    --radius-block: 6px;
+    --ease-fit: cubic-bezier(0.2, 0.9, 0.3, 1);
+    --animate-fit: fit 120ms var(--ease-fit) both;
+
+    @keyframes fit {
+        from {
+            opacity: 0;
+            transform: translateY(-6px);
+        }
+    }
+}
+
+@layer base {
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --color-canvas: #071226;
+            --color-surface: #0C1D3B;
+            --color-tint: #14294D;
+            --color-ink: #EAF1FB;
+            --color-ink-soft: #B7C6DE;
+            --color-line: #24395C;
+            --color-accent: #8DBDFB;
+            --color-on-accent: #04122B;
+            --color-booked: #2768BF;
+            --color-on-booked: #FFFFFF;
+            --color-ok: #7EE0AE;
+            --color-ok-bg: #0C3326;
+            --color-warn: #FFD27A;
+            --color-warn-bg: #3B2A08;
+            --color-danger: #FFB4AB;
+            --color-danger-bg: #45171A;
+            --color-on-danger: #3A0A08;
+        }
+    }
+
+    html {
+        color-scheme: light dark;
+        /* Alternar a barra de rolagem entre uma etapa e outra não desloca a coluna. */
+        scrollbar-gutter: stable;
+    }
+
+    body {
+        background: var(--color-canvas);
+        color: var(--color-ink);
+    }
+
+    /* No campo de data do Chrome, o foco no botão do calendário não conta como :focus-visible. */
+    :focus-visible,
+    input:focus-within {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+
+    [tabindex='-1']:focus {
+        outline: none;
+    }
+
+    button:not(:disabled) {
+        cursor: pointer;
+    }
+
+    /* O Safari ignora a altura do select nativo: a seta passa a ser desenhada aqui. */
+    select {
+        appearance: none;
+        background: no-repeat right 1.125rem center / 0.375rem 0.375rem linear-gradient(45deg, transparent 50%, currentcolor 50%), no-repeat right 0.75rem center / 0.375rem 0.375rem linear-gradient(-45deg, transparent 50%, currentcolor 50%);
+        padding-right: 2.25rem !important;
+        text-overflow: ellipsis;
+    }
+
+    dialog {
+        margin: auto;
+    }
+
+    dialog::backdrop {
+        background: rgb(4 18 43 / 0.6);
+    }
+
+    html:has(dialog:modal) {
+        overflow: hidden;
+    }
+}
+
+@layer components {
+    /* A coluna: tudo que o cliente vê cabe na largura de um celular, com a régua do dia na margem. */
+    .column {
+        position: relative;
+        display: flex;
+        width: min(26.25rem, 100% - 2rem);
+        min-height: 100dvh;
+        flex-direction: column;
+        gap: 1.25rem;
+        margin-inline: auto;
+        padding-block: 1rem 1.25rem;
+    }
+
+    @media (width >= 48rem) {
+        .column {
+            padding-top: 2.5rem;
+        }
+
+        .column::before {
+            --tick: var(--color-ink-soft);
+            content: '';
+            position: absolute;
+            inset: 0 auto 0 -2.5rem;
+            width: 0.875rem;
+            border-right: 1px solid var(--tick);
+            background:
+                linear-gradient(var(--tick) 1px, transparent 1px) right top / 100% 3.5rem repeat-y,
+                linear-gradient(var(--tick) 1px, transparent 1px) right top / 50% calc(3.5rem / 4) repeat-y;
+        }
+    }
+
+    /* "Carregando" e "Alteração salva." têm lugar próprio no topo: não cobrem nada e não se repetem. */
+    [data-status]:empty {
+        visibility: hidden;
+    }
+
+    [data-status] {
+        min-height: 1.25rem;
+        color: var(--color-ink-soft);
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+    }
+
+    [data-status][data-tone='ok'] {
+        color: var(--color-ok);
+        font-weight: 600;
+    }
+
+    .slot {
+        display: flex;
+        min-width: 0;
+        min-height: 3rem;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--radius-field);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .slot-free {
+        border: 1px solid var(--color-ink-soft);
+        background: var(--color-surface);
+        color: var(--color-ink);
+        font: 600 1.125rem/1 var(--font-display);
+        transition: background-color 120ms ease-out, color 120ms ease-out;
+    }
+
+    .slot-free:hover {
+        border-color: var(--color-accent);
+        background: var(--color-tint);
+    }
+
+    .slot-free:active,
+    .slot-free[data-loading],
+    .slot-free[aria-pressed='true'] {
+        border-color: var(--color-accent);
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+    }
+
+    .slot-busy,
+    .slot-unfit {
+        color: var(--color-ink-soft);
+        font-size: clamp(0.75rem, 3.4vw, 0.8125rem);
+        line-height: 1.1;
+        text-align: center;
+    }
+
+    .slot-lost {
+        animation: refuse 240ms linear both;
+        border: 1px solid var(--color-danger);
+        color: var(--color-danger);
+        font-weight: 600;
+    }
+
+    .slot-current {
+        border: 1px dashed var(--color-accent);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .hatch {
+        background: repeating-linear-gradient(-45deg, var(--hatch, var(--color-line)) 0 2px, transparent 2px 8px);
+    }
+
+    /* A palavra em cima da hachura ganha um fundo liso, senão os traços cortam as letras. */
+    .hatch > span:not(.sr-only),
+    .board-word {
+        border-radius: 4px;
+        background: var(--color-canvas);
+        padding: 0.125rem 0.25rem;
+    }
+
+    /* Uma linha por hora. No celular a régua é um filete; no computador as horas vão para a margem. */
+    .ruler-row {
+        --tick: var(--color-ink-soft);
+        display: grid;
+        padding-block: 0.25rem;
+        border-left: 1px solid var(--tick);
+        background: linear-gradient(var(--tick) 1px, transparent 1px) left top / 0.5rem calc(100% / 4) repeat-y;
+        padding-left: 1rem;
+    }
+
+    .ruler-hour {
+        display: none;
+    }
+
+    .ruler-cells {
+        display: grid;
+        grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    @media (width >= 48rem) {
+        .ruler-row {
+            position: relative;
+            border: 0;
+            background: none;
+            padding-left: 0;
+        }
+
+        .ruler-hour {
+            position: absolute;
+            top: 0;
+            right: calc(100% + 1.625rem);
+            display: block;
+            width: 4rem;
+            border-top: 2px solid var(--color-ink);
+            background: var(--color-canvas);
+            font: 600 1rem/1.5 var(--font-display);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    /* Trecho da régua com um horário encaixado. --hours é o número de horas à vista. */
+    .piece-scale {
+        --tick: var(--color-ink-soft);
+        position: relative;
+        height: 1.75rem;
+        border-bottom: 1px solid var(--tick);
+        background:
+            linear-gradient(90deg, var(--tick) 1px, transparent 1px) left bottom / calc(100% / var(--hours)) 0.875rem repeat-x,
+            linear-gradient(90deg, var(--tick) 1px, transparent 1px) left bottom / calc(100% / var(--hours) / 4) 0.4375rem repeat-x;
+    }
+
+    .piece-block {
+        position: absolute;
+        inset-block: 0;
+        border-radius: var(--radius-block) var(--radius-block) 0 0;
+        background: var(--color-accent);
+    }
+
+    /* Duração desenhada em traços de 5 minutos. */
+    .duration {
+        height: 0.5rem;
+        border-top: 2px solid var(--color-accent);
+        background: linear-gradient(90deg, var(--color-accent) 1px, transparent 1px) left top / calc((100% - 1px) / (var(--minutes) / 5)) 100% repeat-x;
+    }
+
+    .choice {
+        transition: background-color 120ms ease-out;
+    }
+
+    .choice:hover,
+    .choice[data-loading] {
+        background: var(--color-tint);
+    }
+
+    /* A folha sobe do rodapé: inteira no celular, presa embaixo à direita no computador. */
+    .sheet {
+        position: fixed;
+        inset: auto 0 0;
+        width: 100%;
+        max-width: none;
+        max-height: calc(100dvh - 1.5rem);
+        margin: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border: 1px solid var(--color-line);
+        border-bottom: 0;
+        border-radius: 20px 20px 0 0;
+        background: var(--color-surface);
+        color: var(--color-ink);
+        padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom));
+    }
+
+    @media (width >= 48rem) {
+        .sheet {
+            inset: auto 1.5rem 0 auto;
+            width: 30rem;
+            padding: 1.25rem 1.5rem 1.5rem;
+        }
+    }
+
+    /* O formulário traz o próprio título: ele sobe para a linha do botão Fechar. */
+    .sheet-untitled > div:first-child {
+        z-index: 1;
+        margin-bottom: -3.75rem;
+    }
+
+    .sheet-untitled h2:first-child {
+        padding-block: 0.5625rem;
+        padding-right: 8rem;
+    }
+
+    .sheet[open] {
+        animation: sheet-in 180ms var(--ease-fit);
+    }
+
+    .list {
+        overflow: hidden;
+        border: 1px solid var(--color-line);
+        border-radius: var(--radius-field);
+        background: var(--color-surface);
+    }
+
+    .table-list {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    .table-list th {
+        padding: 0.75rem;
+        color: var(--color-ink-soft);
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-align: left;
+        white-space: nowrap;
+    }
+
+    /* Preço, telefone, e-mail e botão ficam inteiros; só nome e categoria quebram linha. */
+    .table-list td {
+        height: 3.25rem;
+        padding: 0.25rem 0.75rem;
+        border-top: 1px solid var(--color-line);
+        white-space: nowrap;
+    }
+
+    .table-list td.is-long {
+        min-width: 11rem;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    /* Sem largura para as colunas, cada linha vira um item de lista, com o nome da coluna ao lado do valor. */
+    @media (width < 64rem) {
+        .table-list thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+
+        .table-list,
+        .table-list tbody,
+        .table-list tr,
+        .table-list td {
+            display: block;
+        }
+
+        .table-list tr {
+            padding: 0.75rem 1rem;
+        }
+
+        .table-list tr + tr {
+            border-top: 1px solid var(--color-line);
+        }
+
+        .table-list td,
+        .table-list td.is-long {
+            min-width: 0;
+            height: auto;
+            padding: 0.125rem 0;
+            border: 0;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+
+        .table-list td[data-label] {
+            display: grid;
+            grid-template-columns: 5.5rem minmax(0, 1fr);
+            gap: 0.75rem;
+        }
+
+        .table-list td[data-label]::before {
+            content: attr(data-label);
+            color: var(--color-ink-soft);
+        }
+    }
+
+    /* Painel: abas embaixo no celular, na faixa do alto no computador. É a mesma <nav>. */
+    .panel {
+        display: flex;
+        min-height: 100dvh;
+        flex-direction: column;
+        padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    }
+
+    .strip {
+        display: flex;
+        flex: none;
+        align-items: stretch;
+        border-bottom: 1px solid var(--color-line);
+        background: var(--color-surface);
+        padding-inline: 1rem;
+    }
+
+    .brand {
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        column-gap: 1rem;
+        padding-block: 0.375rem;
+    }
+
+    .tabs {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 20;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border-top: 1px solid var(--color-line);
+        background: var(--color-surface);
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .tab {
+        display: flex;
+        height: 4rem;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        color: var(--color-ink-soft);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        line-height: 1;
+        outline-offset: -4px;
+    }
+
+    .tab:hover {
+        color: var(--color-ink);
+    }
+
+    .tab[aria-current='page'] {
+        color: var(--color-ink);
+        font-weight: 700;
+        box-shadow: inset 0 3px var(--color-accent);
+    }
+
+    @media (width < 64rem) {
+        html:has(.tabs) {
+            scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+        }
+    }
+
+    @media (width >= 64rem) {
+        .panel {
+            padding-bottom: 0;
+        }
+
+        .strip {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            min-height: 3.5rem;
+            gap: 1.5rem;
+            padding-inline: 1.5rem;
+        }
+
+        .brand {
+            max-width: 12rem;
+            flex: none;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+        }
+
+        .tabs {
+            position: static;
+            display: flex;
+            border: 0;
+            background: none;
+        }
+
+        .tab {
+            height: 100%;
+            min-height: 3.5rem;
+            padding-inline: 0.875rem;
+            font-size: 0.9375rem;
+        }
+
+        .tab svg {
+            display: none;
+        }
+
+        .tab[aria-current='page'] {
+            box-shadow: inset 0 -3px var(--color-accent);
+        }
+    }
+
+    @media (width >= 80rem) {
+        .brand {
+            max-width: 20rem;
+        }
+    }
+
+    .day-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    @media (width >= 64rem) {
+        /* O seletor de dia fica na faixa das abas, ao lado delas. */
+        .day-tools {
+            position: absolute;
+            top: 0;
+            right: 1.5rem;
+            z-index: 21;
+            height: 3.5rem;
+        }
+
+        .day-tools :is(a, button, input) {
+            min-height: 2.5rem;
+        }
+    }
+
+    /*
+     * A agenda do dia. Uma linha de grade a cada 5 minutos: a altura do bloco é a duração. O texto não
+     * conta na altura: a linha só cresce até o mínimo do toque de um bloco curto, igual para todas as colunas.
+     */
+    .board {
+        --quarter: 1.25rem;
+        --ruler: 3rem;
+        position: relative;
+        display: grid;
+        grid-template-columns: var(--ruler) repeat(var(--columns), minmax(0, 1fr));
+        border-bottom: 1px solid var(--color-line);
+    }
+
+    .board-names {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+        align-items: end;
+        border-bottom: 1px solid var(--color-ink-soft);
+        background: var(--color-canvas);
+        padding-block: 0.5rem;
+    }
+
+    .board-names > * {
+        min-width: 0;
+        padding-inline: 0.5rem;
+        overflow-wrap: anywhere;
+    }
+
+    .board-day-off {
+        display: block;
+        color: var(--color-ink-soft);
+        font: 600 0.875rem/1.3 var(--font-sans);
+    }
+
+    .board-hours {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+        grid-template-rows: repeat(var(--rows), minmax(calc(var(--quarter) / 3), auto));
+    }
+
+    .board-column {
+        position: relative;
+        display: grid;
+        grid-row: 1 / -1;
+        grid-template-rows: subgrid;
+        grid-template-columns: minmax(0, 1fr);
+        border-left: 1px solid var(--color-line);
+        padding-inline: 3px;
+    }
+
+    .board-hour {
+        grid-column: 1 / -1;
+        border-top: 1px solid var(--color-line);
+        padding-left: 0.25rem;
+        font: 600 0.9375rem/1.4 var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Traços de 15 minutos encostados na primeira coluna. */
+    .board-tick {
+        grid-column: 1;
+        justify-self: end;
+        width: 0.5rem;
+        border-top: 1px solid var(--color-ink-soft);
+    }
+
+    .board-now {
+        z-index: 2;
+        grid-column: 1 / -1;
+        height: 0;
+        border-top: 2px solid var(--color-danger);
+        pointer-events: none;
+    }
+
+    .board-now > span {
+        position: absolute;
+        border-radius: 4px;
+        background: var(--color-danger);
+        color: var(--color-on-danger);
+        padding: 0 0.25rem;
+        font: 700 0.8125rem/1.25rem var(--font-display);
+        font-variant-numeric: tabular-nums;
+        transform: translateY(-50%);
+    }
+
+    .board-closed,
+    .board-word,
+    .board-entry {
+        grid-column: 1;
+    }
+
+    /* O contorno passa de 3:1 nos dois temas: sem a palavra, o trecho ainda se vê. */
+    .board-closed {
+        --hatch: color-mix(in srgb, var(--color-ink-soft) 35%, transparent);
+        margin-inline: -3px;
+        border: 1px solid var(--color-ink-soft);
+    }
+
+    .board-word {
+        place-self: start;
+        margin: 0.25rem 0.5rem 0;
+        color: var(--color-ink-soft);
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+    }
+
+    .board-entry {
+        z-index: 1;
+        display: flex;
+        min-height: 3rem;
+        flex-direction: column;
+        align-items: flex-start;
+        margin-block: 1px;
+        border-radius: var(--radius-block);
+        padding: 0.125rem 0.5rem;
+        font-size: 0.875rem;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+
+    .entry-head {
+        display: flex;
+        max-width: 100%;
+        flex-wrap: wrap;
+        column-gap: 0.25rem;
+    }
+
+    /*
+     * Serviço e telefone aparecem inteiros ou não aparecem: sem altura, viram uma segunda coluna, fora do bloco.
+     * A altura vai escrita, descontada a margem, porque o WebKit não quebra a coluna só com a altura esticada.
+     */
+    .board-column .board-entry {
+        height: calc(100% - 2px);
+        container-type: size;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        column-gap: 0.5rem;
+        overflow: hidden;
+    }
+
+    .board-column .board-booking > * {
+        width: 100%;
+    }
+
+    .board-column .board-entry strong {
+        display: -webkit-box;
+        min-width: 0;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    @container (height >= 5.75rem) {
+        .board-column .board-entry strong {
+            -webkit-line-clamp: 4;
+        }
+    }
+
+    /* Menos de três linhas: uma para o nome, outra para a hora. */
+    @container (height < 3.45rem) {
+        .board-column .board-entry strong {
+            -webkit-line-clamp: 1;
+        }
+    }
+
+    /* Uma linha só. */
+    @container (height < 2.3rem) {
+        .board-column .entry-head {
+            flex-wrap: nowrap;
+        }
+    }
+
+    /* Uma linha estreita: fica a hora de início, e a de término só para o leitor de tela. */
+    @container (height < 2.3rem) and (width < 14rem) {
+        .entry-until {
+            @apply sr-only;
+        }
+    }
+
+    .board-booking {
+        background: var(--color-booked);
+        color: var(--color-on-booked);
+    }
+
+    .board-booking:hover strong {
+        text-decoration: underline;
+    }
+
+    .board-block {
+        border: 1px solid var(--color-ink-soft);
+        padding-block: 1px;
+        background-color: var(--color-surface);
+    }
+
+    .board-block.hatch > .entry-head {
+        background: var(--color-surface);
+        padding-block: 0;
+    }
+
+    @media (width < 64rem) {
+        /* Mais de dois profissionais não cabem lado a lado: a pessoa escolhe um. */
+        .board-many {
+            grid-template-columns: var(--ruler) minmax(0, 1fr);
+        }
+
+        .board-many .is-other {
+            display: none;
+        }
+
+        .board-many :is(.board-column, .board-name) {
+            grid-column: 2 !important;
+        }
+    }
+
+    @media (width >= 64rem) {
+        .board {
+            --quarter: 1rem;
+            --ruler: 4.5rem;
+            grid-template-columns: var(--ruler) repeat(var(--columns), minmax(10rem, 1fr));
+        }
+
+        .board-hour,
+        .board-names > :first-child {
+            padding-left: 1.5rem;
+        }
+
+        .board-entry {
+            min-height: 1.5rem;
+        }
+    }
+
+    /* No computador a agenda do dia ocupa a janela e rola por dentro, com os nomes e as abas parados. */
+    @media (width >= 64rem) and (height >= 36rem) {
+        .panel:has(.board-day) {
+            height: 100dvh;
+        }
+
+        .board-day {
+            min-height: 0;
+            flex: 1;
+            overflow: auto;
+            outline-offset: -2px;
+        }
+
+        .board-day .board {
+            min-width: fit-content;
+        }
+
+        .board-day .board-names {
+            position: sticky;
+            top: 0;
+            z-index: 3;
+        }
+    }
+
+    .skip-link {
+        position: absolute;
+        top: 0.5rem;
+        left: -999rem;
+        z-index: 50;
+        display: flex;
+        min-height: 2.75rem;
+        align-items: center;
+        border-radius: var(--radius-field);
+        background: var(--color-accent);
+        padding-inline: 1rem;
+        color: var(--color-on-accent);
+    }
+
+    .skip-link:focus {
+        left: 0.5rem;
+    }
+
+    /* Enquanto a resposta não chega, só a escolha tocada fica acesa. */
+    [aria-busy] :is(.slot-free, .choice):not([data-loading]) {
+        opacity: 0.45;
+        pointer-events: none;
+    }
+}
+
+@keyframes sheet-in {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+@keyframes refuse {
+    25%,
+    75% {
+        transform: translateX(-6px);
+    }
+
+    50%,
+    100% {
+        transform: translateX(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after,
+    ::backdrop {
+        animation: none !important;
+        transition: none !important;
+    }
+}
