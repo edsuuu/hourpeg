@@ -41,6 +41,12 @@ async function answer(page, name) {
     if (!isInSight) throw new Error(`"${name}" is out of sight`);
 }
 
+/** O título chega antes de o Livewire ligar o formulário; o que for escrito ou enviado nesse meio se perde. */
+async function openWorkHours(page) {
+    await page.getByRole('link', { name: 'Expediente' }).first().click();
+    await page.waitForFunction(() => document.getElementById('periods.0.0.ends')?._x_model);
+}
+
 /** Abre uma tela do painel já com a pessoa dentro. `then` faz o resto do caminho. */
 function panel(name, path, then, { slug = 'studio', ...flags } = {}) {
     return {
@@ -243,14 +249,12 @@ const offer = [
         await page.getByRole('heading', { name: /^Expediente de/ }).waitFor();
     }),
     panel('work-hours-saved', '/profissionais', async (page) => {
-        await page.getByRole('link', { name: 'Expediente' }).first().click();
+        await openWorkHours(page);
         await button(page, 'Salvar expediente').click();
         await answer(page, 'Expediente salvo.');
     }),
     panel('work-hours-error', '/profissionais', async (page) => {
-        await page.getByRole('link', { name: 'Expediente' }).first().click();
-        // O título chega antes de o Alpine ligar o campo; o que for escrito nesse meio se perde.
-        await page.waitForFunction(() => document.getElementById('periods.0.0.ends')?._x_model);
+        await openWorkHours(page);
         await page.locator('[id="periods.0.0.starts"]').fill('10:00');
         await page.locator('[id="periods.0.0.ends"]').fill('09:00');
         await button(page, 'Salvar expediente').click();
