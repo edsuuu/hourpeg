@@ -151,7 +151,9 @@ Rodado em 23/12/2026 numa pasta temporária, com Laravel 13.49, Livewire 4.4.13,
 
 Um detalhe que custou uma rodada: o `config/database.php` do Laravel 13 já traz `'transaction_mode' => 'DEFERRED'`. Acrescentar a chave em outra linha não muda nada, porque a última vence. Trocar o valor na linha existente.
 
-Não testado: MySQL (não está instalado; no MySQL a disputa pode terminar em deadlock, e por isso a transação tenta 3 vezes e grava os intervalos sempre em ordem crescente), o upgrade do código existente e o `QueueTenancyBootstrapper` sozinho.
+MySQL 8.4: a suíte passa no CI, inclusive a disputa de 80 pedidos. Como a disputa pode terminar em deadlock, a transação tenta 3 vezes e grava os intervalos sempre em ordem crescente.
+
+Não testado: o upgrade do código existente e o `QueueTenancyBootstrapper` sozinho.
 
 ## 8. Defeitos do código atual
 

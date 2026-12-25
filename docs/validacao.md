@@ -6,6 +6,10 @@ A rodada mais nova é a quarta, em 25/12/2026, da 1h38 às 2h05, no commit `24ce
 
 Os nomes de comando, teste, roteiro e imagem são os de hoje, em inglês. As saídas coladas são as de cada rodada. Fora a da troca do nome, todas são anteriores a `hourpeg`: os commits citados são do repositório anterior. Doze imagens da jornada à mão, que mostravam nomes antigos, saíram do repositório.
 
+## CI no Linux
+
+Execução 51821783101, em 25/12/2026, no commit `7a108cc` da branch `work/ci`: 233 testes em SQLite e em MySQL 8.4, inclusive os 80 pedidos simultâneos, e 123 telas em cada um dos três navegadores, nas seis larguras. As duas execuções anteriores falharam, e as causas estão em `docs/decisoes.md`.
+
 ## Troca do nome para hourpeg
 
 Feita pelo dev em 25/12/2026, depois das correções dos defeitos 11 a 14. O nome, o símbolo e as portas dos testes mudaram; a regra de negócio, não.
@@ -525,8 +529,8 @@ A coluna de evidência junta as quatro rodadas. A quarta repetiu, nas telas nova
 | 6 | passou | Navegador: remarca, cancela, o horário volta; procedimento e profissional desativados. Com o prazo vencido, os botões somem e o servidor recusa quem já estava com a página aberta. `RescheduleTest`, `CancelTest` | |
 | 7 | passou | Navegador: token alterado, reserva inexistente e link em outro negócio respondem 404 | |
 | 8 | passou | `qa/screens.mjs public` e `qa/keyboard.mjs`. Nenhuma página bloqueia o zoom na `viewport` | zoom com os dedos em celular |
-| 9 | passou no SQLite | `ConcurrencyHttpTest` com 80 pedidos simultâneos, de novo na terceira rodada. Navegador: dois celulares confirmam juntos e um só leva | MySQL e CI, que nunca rodou |
-| 10 | passou no SQLite | `ConcurrencyHttpTest` e `RescheduleTest` | MySQL |
+| 9 | passou no SQLite e no MySQL 8.4 do CI | `ConcurrencyHttpTest` com 80 pedidos simultâneos, de novo na terceira rodada. Navegador: dois celulares confirmam juntos e um só leva | |
+| 10 | passou no SQLite e no MySQL 8.4 do CI | `ConcurrencyHttpTest` e `RescheduleTest` | |
 | 11 | passou | `BookingTest`, `RescheduleTest` | |
 | 12 | passou | `BookingTest` | |
 | 13 | passou | `RegisterTest`. Navegador: fuso preenchido, `www`, `admin`, `api`, `app` e `mail` recusados, repetido recusado | envio final no navegador e cadastro com a rede desligada |
@@ -564,7 +568,7 @@ Sobre o critério 40: o repositório `hourpeg` começa num commit novo, sem o hi
 ## Não testado
 
 - **Envio final do cadastro no navegador.** O formulário exige CPF ou CNPJ, e o roteiro não digita documento. Os dois negócios da instalação só migrada foram criados por comando, com os mesmos dados que o formulário grava, menos o documento. Falta uma pessoa enviar o formulário uma vez.
-- MySQL, S3, SMTP e Google de verdade.
+- S3, SMTP e Google de verdade.
 - Servidor web e proxy de produção. Foi usado `php artisan serve`.
 - Safari de verdade, celular físico, leitor de tela e Windows. WebKit e Firefox do Playwright abrem as 120 telas.
 - CI e publicação de `site/`, que dependem do repositório no GitHub.

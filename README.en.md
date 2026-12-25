@@ -2,7 +2,7 @@
 
 Online booking for salons, studios, clinics and workshops. Customers pick a service, who, a day and a free time on their phone, with no account. Two customers never get the same time. Many businesses share one installation, each on its own subdomain, isolated from each other.
 
-Laravel 13, Livewire 4, SQLite by default, MySQL by environment variable (not tested yet). The interface is in Brazilian Portuguese only. MIT license. [Try a sample booking](https://edsuuu.github.io/hourpeg/) · [Português](README.md)
+Laravel 13, Livewire 4, SQLite by default, MySQL by environment variable (the test suite passes on MySQL 8.4 in CI). The interface is in Brazilian Portuguese only. MIT license. [Try a sample booking](https://edsuuu.github.io/hourpeg/) · [Português](README.md)
 
 ## Quick start
 

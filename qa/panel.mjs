@@ -331,6 +331,16 @@ const hours = [
 const account = [
     panel('users', '/usuarios'),
     panel('profile', '/perfil'),
+    panel('profile-refused-after-saved', '/perfil', async (page) => {
+        await page.waitForFunction(() => document.getElementById('name')?._x_model);
+        await button(page, 'Salvar dados').click();
+        await notice(page, 'Alteração salva.');
+        await slow(page);
+        await page.locator('#name').fill('   ');
+        await button(page, 'Salvar dados').click();
+        await page.locator('#name-error').waitFor();
+        await page.waitForFunction(() => !document.querySelector('[data-status]:not(:empty)'), null, { timeout: 1_000 });
+    }),
     panel('business-page', '/', (page) => drawer(page, 'Editar página', 'Página do negócio')),
     panel('drawer-offline', '/procedimentos', async (page) => {
         await drawer(page, 'Criar procedimento', 'Criar procedimento');

@@ -79,6 +79,7 @@ function removeNotice() {
 function showNotice(reason) {
     removeNotice();
     savedUntil = 0;
+    rest();
     const scope = document.querySelector('dialog:modal') ?? document.querySelector('main');
     const notice = document.getElementById('request-notice').content.firstElementChild.cloneNode(true);
     const button = notice.querySelector('button');
@@ -118,6 +119,12 @@ window.addEventListener('saved', () => {
     savedUntil = Date.now() + SAVED_FOR;
     rest();
 });
+
+// O sucesso de antes não fica ao lado do resultado de um envio novo.
+document.addEventListener('submit', () => {
+    savedUntil = 0;
+    rest();
+}, true);
 
 // A folha do catálogo só fecha com a resposta de outro pedido: o aviso escrito nela passa para o topo da página.
 document.addEventListener('close', () => savedUntil > Date.now() && rest(), true);
