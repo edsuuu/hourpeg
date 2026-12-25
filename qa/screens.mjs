@@ -23,10 +23,24 @@ if (!screens.length) {
 const failures = [];
 mkdirSync(folder, { recursive: true });
 
-async function visit(browser, tools, screen, engine, width) {
+/**
+ * O Firefox automatizado às vezes entrega só o soltar do mouse, sem o apertar (5 vezes em 12 mil), e nada acontece na
+ * tela. Só esse caso repete a visita; qualquer outra falha vale na primeira.
+ */
+function watchLostPress() {
+    let isPressed = false;
+    addEventListener('mousedown', () => (isPressed = true), true);
+    addEventListener('mouseup', () => {
+        window.hasLostPress ||= !isPressed;
+        isPressed = false;
+    }, true);
+}
+
+async function visit(browser, tools, screen, engine, width, isRepeat = false) {
     const label = `${engine} ${width} ${screen.name}`;
     const height = width < 768 ? 812 : 900;
     const { context, problems } = await openContext(browser, { viewport: { width, height }, reducedMotion: 'reduce', colorScheme: 'light' });
+    await context.addInitScript(watchLostPress);
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
     try {
@@ -53,6 +67,12 @@ async function visit(browser, tools, screen, engine, width) {
             }
         }
     } catch (error) {
+        if (!isRepeat && await page.evaluate(() => window.hasLostPress).catch(() => false)) {
+            console.warn(`${label}: the browser lost a mouse press, visiting again`);
+            await context.close();
+
+            return visit(browser, tools, screen, engine, width, true);
+        }
         failures.push(`${label}: ${error.message.split('\n')[0]}`);
     }
     await context.close();
