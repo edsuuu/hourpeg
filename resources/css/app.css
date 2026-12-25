@@ -718,6 +718,15 @@
         width: 100%;
     }
 
+    /* O telefone não quebra: num bloco estreito a letra diminui até ele caber inteiro. */
+    .entry-phone {
+        white-space: nowrap;
+    }
+
+    .board-column .entry-phone {
+        font-size: min(1em, 12cqw);
+    }
+
     .board-column .board-entry strong {
         display: -webkit-box;
         min-width: 0;
