@@ -23,6 +23,7 @@ const heading = (page, name) => page.getByRole('heading', { name, exact: true })
 const button = (page, name) => page.getByRole('button', { name, exact: true }).first();
 const notice = (page, text) => page.getByText(text).first().waitFor();
 const hang = (page) => page.route(/livewire.*update/, () => {});
+const slow = (page) => page.route(/livewire.*update/, (route) => setTimeout(() => route.continue().catch(() => {}), 400));
 const offline = (page) => page.route(/livewire.*update/, (route) => route.abort());
 
 /** O resultado de salvar: o aviso ou o primeiro campo recusado tem o foco e está inteiro à vista, com o erro dele. */
@@ -272,7 +273,10 @@ const offer = [
     }),
     panel('procedure-saved', '/procedimentos', async (page) => {
         await drawer(page, 'Editar', 'Editar procedimento');
+        await slow(page);
         await submit(page, 'Salvar');
+        // A folha fecha num segundo pedido: o aviso tem de continuar na página depois dela.
+        await page.locator('dialog[open]').waitFor({ state: 'hidden' });
         await notice(page, 'Alteração salva.');
     }),
     panel('procedure-with-booking', '/procedimentos', async (page) => {

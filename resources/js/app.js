@@ -45,6 +45,7 @@ const REASONS = {
 
 let lastUsed = null;
 let statusTimer = null;
+let savedUntil = 0;
 
 for (const type of ['click', 'change', 'input']) {
     document.addEventListener(type, ({ target }) => (lastUsed = target), true);
@@ -61,6 +62,13 @@ function say(text, tone = '') {
     }
 }
 
+/** "Alteração salva." fica à vista até o fim do prazo, também depois de um "Carregando" ou de a folha fechar. */
+function rest() {
+    const left = savedUntil - Date.now();
+    say(left > 0 ? 'Alteração salva.' : '', left > 0 ? 'ok' : '');
+    if (left > 0) statusTimer = setTimeout(rest, left);
+}
+
 function removeNotice() {
     document.querySelectorAll('[data-request-notice]').forEach((notice) => notice.remove());
 }
@@ -70,6 +78,7 @@ function removeNotice() {
  */
 function showNotice(reason) {
     removeNotice();
+    savedUntil = 0;
     const scope = document.querySelector('dialog:modal') ?? document.querySelector('main');
     const notice = document.getElementById('request-notice').content.firstElementChild.cloneNode(true);
     const button = notice.querySelector('button');
@@ -101,23 +110,24 @@ function showNotice(reason) {
 document.addEventListener('livewire:navigating', () => {
     document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close());
     removeNotice();
-    say('');
+    savedUntil = 0;
+    rest();
 });
 
 window.addEventListener('saved', () => {
-    // A folha que salvou ainda está fechando: no quadro seguinte o aviso já vai para o topo da página.
-    setTimeout(() => {
-        say('Alteração salva.', 'ok');
-        statusTimer = setTimeout(() => say(''), SAVED_FOR);
-    }, 50);
+    savedUntil = Date.now() + SAVED_FOR;
+    rest();
 });
+
+// A folha do catálogo só fecha com a resposta de outro pedido: o aviso escrito nela passa para o topo da página.
+document.addEventListener('close', () => savedUntil > Date.now() && rest(), true);
 
 /**
  * O resultado de uma gravação da agenda: o primeiro campo recusado ou o aviso. O Livewire desliga o botão ao enviar e o
  * foco dele se perde. Com o foco aqui, o resultado é lido e fica à vista.
  */
 window.addEventListener('feedback', () => {
-    // Como em 'saved': a folha que salvou ainda está fechando, e devolve o foco a quem a abriu.
+    // A folha que salvou ainda está fechando, e devolve o foco a quem a abriu.
     setTimeout(() => {
         const scope = document.querySelector('dialog:modal') ?? document.querySelector('main');
         const result = scope.querySelector('[aria-invalid="true"], [data-notice]');
@@ -142,7 +152,7 @@ document.addEventListener('livewire:init', () => {
         onFinish(() => {
             if (isPoll) return;
             clearTimeout(slow);
-            if (document.querySelector('[data-status]:not(:empty):not([data-tone="ok"])')) say('');
+            if (document.querySelector('[data-status]:not(:empty):not([data-tone="ok"])')) rest();
         });
         // A atualização automática que falha tenta de novo sozinha: não é aviso para a pessoa.
         onFailure(() => isPoll || showNotice('offline'));
