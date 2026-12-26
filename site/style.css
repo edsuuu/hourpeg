@@ -102,9 +102,10 @@ html:not(.scene) .still { display: block; }
 /* Sem WebGL, as fotos da própria cena ficam no lugar dela. */
 html:not(.scene) .minutes { height: auto; }
 html:not(.scene) .pinned { position: static; background: url('assets/scene-minutes.webp') 60% 100% / cover; }
-html:not(.js) .booking { background: url('assets/scene-refused.webp') 50% 40% / cover; }
 
 .booking { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: clamp(2rem, 6svh, 4rem) var(--edge) clamp(1.25rem, 4svh, 2.5rem); }
+html:not(.scene) .booking { min-height: 0; }
+html:not(.js) .booking { min-height: 100svh; background: url('assets/scene-refused.webp') 50% 40% / cover; }
 .booking::before { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(to top, rgb(58 5 18 / 0.94) 35%, transparent); pointer-events: none; }
 .booking::after { content: ''; position: absolute; inset: 0 0 62%; background: linear-gradient(to bottom, rgb(58 5 18 / 0.7) 20%, transparent); pointer-events: none; }
 .booking > * { position: relative; z-index: 1; }
@@ -192,15 +193,21 @@ pre { max-width: 100%; padding: clamp(1.25rem, 2.4vw, 2.25rem); border-radius: 1
     h2 { font-size: min(9vw, 3rem); }
     .button { padding-inline: 1.25rem; font-size: 1.0625rem; }
     .links { gap: 0 1.25rem; font-size: 1rem; }
+    pre { padding-inline: 1rem; font-size: 0.8125rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     .minutes { height: 170svh; }
     *, .stage { transition: none; }
+    /* A câmera troca de vista de uma vez, então o texto tem fundo próprio em vez de sumir na passagem. */
+    .pinned { background: linear-gradient(to bottom, rgb(58 5 18 / 0.92) 25%, transparent 55%); }
+    .proof, .agenda { background: var(--lacquer-deep); }
 }
 
 @media (width < 22.5rem) {
     .chip > span { font-size: 0.8125rem; }
     .chips .chip > span { padding: 0 0.25rem; }
+    .intro { gap: 0.5rem; font-size: 1rem; }
+    .intro .actions { margin-top: 0.75rem; }
 }
