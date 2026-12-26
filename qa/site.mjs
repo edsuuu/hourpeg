@@ -178,6 +178,8 @@ async function inspectProduct(page, photograph) {
     const topOf = (selector) => page.locator(selector).evaluate((element) => element.getBoundingClientRect().top + scrollY);
     const phones = await page.locator('.phone').evaluateAll((elements) => elements.map((element) => element.offsetWidth));
     if (Math.max(...phones) - Math.min(...phones) > 1) problems.push(`phones of different widths: ${phones.join(', ')}`);
+    await scrollTo(page, await topOf('.minutes'));
+    await photograph('site-minutes');
     await scrollTo(page, await topOf('.path'));
     await photograph('site-path');
     await scrollTo(page, await topOf('.agenda-stage'));

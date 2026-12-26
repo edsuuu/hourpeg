@@ -527,7 +527,8 @@ const MOVES = {
 
 document.addEventListener('booking', syncBooking);
 
-/* Onde a câmera para em cada seção. A largura é a do quadro, em furos; shift tira o assunto do centro. */
+/* Onde a câmera para em cada seção. A largura é a do quadro, em furos; shift tira o assunto do centro. Com height, o
+   quadro nunca mostra menos que essa altura: é o que mantém os pinos longe do texto em janela baixa ou estreita. */
 const install = { wide: { at: [4, -9, 0], width: 220, pitch: 32, yaw: -32, shift: [0.29, 0], blur: 0, dim: 1, tint: 0 }, tall: { at: [2, -24, 0], width: 46, pitch: 42, yaw: -14, shift: [0, -0.3], blur: 0.3, dim: 1, tint: 0 } };
 // A vista da reserva muda a cada passo, então é um objeto só, que anda até o passo da vez.
 const moment = { at: [0, 0, 1], width: 48, pitch: 50, yaw: 9, shift: [0.04, -0.04], blur: 0.9, dim: 1, tint: 0, follows: true };
@@ -548,11 +549,11 @@ const MOMENTS = {
 const SHOTS = {
     wide: {
         hero: { at: [0, -3.5, 0], width: 132, height: 74, pitch: 20, yaw: 0, shift: [0, 0], blur: 0.25, dim: 1, tint: 0 },
-        minutes: { at: [-43.5, -20.5, 2], width: 40, pitch: 52, yaw: -24, shift: [0.2, 0.22], blur: 1, dim: 1, tint: 0 },
-        minutesIn: { at: [-43.5, -20.5, 1], width: 31, pitch: 47, yaw: -14, shift: [0.17, 0.24], blur: 1, dim: 1, tint: 0 },
+        minutes: { at: [-43.5, -20.5, 2], width: 40, height: 25, pitch: 52, yaw: -24, shift: [0.2, 0.22], blur: 1, dim: 1, tint: 0 },
+        minutesIn: { at: [-43.5, -20.5, 1], width: 31, height: 19.4, pitch: 47, yaw: -14, shift: [0.17, 0.24], blur: 1, dim: 1, tint: 0 },
         booking: moment,
         proof: { at: [16, -20.5, 0], width: 48, pitch: 34, yaw: 12, shift: [0.1, 0.5], blur: 1.2, dim: 0.8, tint: 1 },
-        agenda: { at: [16, -54, 0], width: 44, pitch: 24, yaw: 8, shift: [0, 0], blur: 1, dim: 0.85, tint: 0 },
+        agenda: { at: [16, -54, 0], width: 0, height: 27.5, pitch: 24, yaw: 8, shift: [0, 0], blur: 1, dim: 0.85, tint: 0 },
         agendaOut: { at: [30, -52, 0], width: 34, pitch: 20, yaw: 0, shift: [0, 0], blur: 1, dim: 0.85, tint: 0 },
         install: install.wide,
         installOut: install.wide,

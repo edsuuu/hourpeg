@@ -110,6 +110,8 @@ html:not(.scene) .still { display: block; }
 .minutes { height: 230svh; }
 .pinned { position: sticky; top: 0; height: 100svh; padding: clamp(4rem, 8svh, 5rem) var(--edge); }
 .pinned h2 { max-width: 9.5em; }
+/* Em janela larga e baixa o texto cresceria até os pinos. */
+@media (min-aspect-ratio: 16/9) { .pinned h2 { font-size: min(9.5svh, 6.75rem); } }
 .pinned p { margin-top: 1.25rem; max-width: 26em; }
 
 /* A reserva fica presa por mais de uma tela: dá tempo de usar. */
