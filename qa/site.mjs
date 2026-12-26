@@ -14,8 +14,11 @@ const PRODUCT = 'hourpeg';
 const { engines, widths } = selection();
 const VISIT_SECONDS = 240;
 const REFUSAL = 'Esse horário acabou de ser reservado. Escolha outro.';
-// Sem placa de vídeo, o Chromium só desenha WebGL se for autorizado a usar o processador.
-const GL = { chromium: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } };
+// Sem placa de vídeo, o Chromium e o Firefox só desenham WebGL se forem autorizados a usar o processador.
+const GL = {
+    chromium: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
+    firefox: { firefoxUserPrefs: { 'webgl.forbid-software': false, 'webgl.force-enabled': true } },
+};
 const TYPES = {
     '.html': 'text/html; charset=utf-8',
     '.css': 'text/css',
@@ -56,13 +59,14 @@ function serve(request, response) {
     createReadStream(file, { start, end }).pipe(response);
 }
 
-/** A cena desenha enquanto algo se mexe: espera ela carregar e parar. */
+/** A cena desenha enquanto algo se mexe: espera ela carregar e parar, e as animações do texto também. */
 async function rest(page) {
     await page.waitForFunction(() => {
         const { classList } = document.documentElement;
 
         return !classList.contains('scene') || (classList.contains('ready') && !document.querySelector('.stage').hasAttribute('data-moving'));
     }, null, { timeout: 90_000, polling: 100 });
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 
@@ -339,6 +343,12 @@ async function visit(browser, label, { script, ...options }, work) {
         // Sem JavaScript, o Firefox nunca resolve uma promessa da página.
         if (options.javaScriptEnabled !== false) {
             await page.evaluate(() => document.fonts.ready);
+            // As telas do produto só carregam perto da janela: aqui, todas de uma vez, para achar imagem quebrada.
+            await page.evaluate(() => Promise.allSettled([...document.images].map((image) => {
+                image.loading = 'eager';
+
+                return image.decode();
+            })));
             await rest(page);
         }
         for (const problem of await work(page)) failures.add(`${label}: ${problem}`);
@@ -352,6 +362,7 @@ async function visit(browser, label, { script, ...options }, work) {
 }
 
 const WITHOUT_WEBGL = 'const { getContext } = HTMLCanvasElement.prototype; HTMLCanvasElement.prototype.getContext = function (kind, ...options) { return /webgl/.test(kind) ? null : getContext.call(this, kind, ...options); };';
+const NOTE_MOTION = "globalThis.moved = []; for (const name of ['transitionrun', 'animationstart']) document.addEventListener(name, ({ target, propertyName, animationName }) => moved.push(`${target.localName}.${target.className} ${propertyName ?? animationName}`), true); const { animate } = Element.prototype; Element.prototype.animate = function (...options) { moved.push(this.localName); return animate.apply(this, options); };";
 const COUNT_DRAWS = "globalThis.draws = 0; for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced']) { const draw = WebGL2RenderingContext.prototype[name]; WebGL2RenderingContext.prototype[name] = function (...options) { globalThis.draws++; return draw.apply(this, options); }; }";
 
 mkdirSync(evidence, { recursive: true });
@@ -368,13 +379,12 @@ try {
                     const photograph = (page, name) => engine === 'chromium' && reducedMotion !== 'reduce' && colorScheme === 'dark' && EVIDENCE_WIDTHS.includes(width)
                         && page.screenshot({ path: join(evidence, `${name}-${width}.jpg`), type: 'jpeg', quality: 82, timeout: 90_000 });
                     const check = async (page) => {
-                        if (reducedMotion !== 'reduce') await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
                         const found = [...(await audit(page, label)), ...(await inspect(page, minimumTarget(width)))];
-                        const isMoving = await page.evaluate(() => document.getAnimations().some((animation) => animation.playState === 'running'));
+                        const moved = await page.evaluate(() => globalThis.moved ?? []);
 
-                        return reducedMotion === 'reduce' && isMoving ? [...found, 'animation with reduced motion'] : found;
+                        return moved.length ? [...found, `animation with reduced motion: ${moved.join(', ')}`] : found;
                     };
-                    await visit(browser, label, { viewport, colorScheme, reducedMotion, hasTouch: width < 768 }, async (page) => {
+                    await visit(browser, label, { viewport, colorScheme, reducedMotion, hasTouch: width < 768, script: reducedMotion === 'reduce' && NOTE_MOTION }, async (page) => {
                         await photograph(page, 'site');
                         const problems = [...(await check(page)), ...(await inspectVideo(page))];
                         const press = (locator) => (width < 768 ? locator.tap() : locator.click());
@@ -398,7 +408,7 @@ try {
             await visit(browser, `${engine} ${width} without WebGL`, { viewport, script: WITHOUT_WEBGL }, async (page) => {
                 const problems = await inspect(page, minimumTarget(width));
                 const picture = () => page.locator('.booking-view').evaluate((element) => getComputedStyle(element, '::before').backgroundImage);
-                if (!(await page.locator('.still').isVisible())) problems.push('no picture in place of the scene');
+                if (!(await page.locator('.still img').isVisible())) problems.push('no picture in place of the scene');
 
                 return [...problems, ...(await book(page, (locator) => locator.click(), async (step) => ((await picture()).includes(`scene-${step}.webp`) ? [] : [`${step}: no picture of the pegs`])))];
             });

@@ -11,7 +11,7 @@ const PIN = { radius: 0.21, length: 1.7 };
 const LAYOUTS = {
     wide: { board: [-78, -66, 78, 45], word: [['hourpeg', 14]], size: [124, 'hourpeg'], thick: 1, holes: [-75, 6, 75, 39], pitch: 3, tracks: [-20.5, -32.5], start: 0 },
     // Em pé cabem quatro horas do dia, em pinos grandes; a placa continua para a direita.
-    tall: { board: [-25, -112, 105, 50], word: [['hour', 30], ['peg', 16.5]], size: [40, 'hour'], thick: 0.7, holes: [-24, 10, 102, 46], pitch: 2, tracks: [-28, -38.5], start: 40 },
+    tall: { board: [-41, -112, 105, 50], word: [['hour', 30], ['peg', 16.5]], size: [40, 'hour'], thick: 0.7, holes: [-40, 10, 102, 46], pitch: 2, tracks: [-28, -38.5], start: 40 },
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Aparelho de toque: menos amostras de sombra e de desfoque, para não esquentar nem engasgar.
@@ -591,13 +591,14 @@ function measure() {
     SHOTS.tall.installOut.shift[1] = SHOTS.tall.install.shift[1] - Math.max(sections.at(-1).offsetHeight / innerHeight - 1, 0);
 }
 
-function goal() {
+function scrolled() {
     const index = Math.max(stops.findLastIndex((stop) => scrollY >= stop - 1), 0);
     if (index === stops.length - 1) return index;
-    const at = index + clamp((scrollY - stops[index]) / Math.max(stops[index + 1] - stops[index], 1), 0, 1);
 
-    return reduced ? Math.round(at) : at;
+    return index + clamp((scrollY - stops[index]) / Math.max(stops[index + 1] - stops[index], 1), 0, 1);
 }
+
+const goal = () => (reduced ? Math.round(scrolled()) : scrolled());
 
 function aim() {
     const shots = SHOTS[world.name];
@@ -607,7 +608,9 @@ function aim() {
     const part = smooth(progress - index);
     const mix = (read) => lerp(read(from), read(to), part);
     const target = new THREE.Vector3(mix(({ at, follows }) => (follows ? follow.x : at[0])), mix(({ at, follows }) => (follows ? follow.y : at[1])), mix(({ at }) => at[2]));
-    const width = mix((shot) => Math.max(shot.width, (shot.height ?? 0) * camera.aspect));
+    // Em pé e largo, como no tablet, o quadro abre na mesma proporção.
+    const wider = world.name === 'tall' ? Math.max(camera.aspect * 2, 1) : 1;
+    const width = mix((shot) => Math.max(shot.width * wider, (shot.height ?? 0) * camera.aspect));
     const pitch = THREE.MathUtils.degToRad(mix((shot) => shot.pitch) + pointer.atY * 2.2);
     const yaw = THREE.MathUtils.degToRad(mix((shot) => shot.yaw) + pointer.atX * 3);
     const distance = width / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
@@ -656,9 +659,10 @@ function aim() {
 /* O texto de uma parada some enquanto a câmera viaja, para não passar por cima das peças. */
 function fadeTexts() {
     let index = 0;
+    const at = reduced ? scrolled() : progress;
     for (const section of sections) {
         const count = section.dataset.shot.split(' ').length;
-        const away = Math.max(index - progress, progress - (index + count - 1), 0);
+        const away = Math.max(index - at, at - (index + count - 1), 0);
         const isOverPegs = section.matches('.minutes, .booking');
         section.style.setProperty('--near', (reduced ? Number(away < (isOverPegs ? 0.15 : 0.5)) : clamp(isOverPegs ? 1.15 - away * 4.5 : 1.4 - away * 3, 0, 1)).toFixed(3));
         index += count;

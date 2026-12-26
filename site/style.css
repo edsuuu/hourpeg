@@ -198,7 +198,7 @@ legend { padding: 0 0 0.5rem; font-weight: 600; }
 
 .proof { min-height: 100svh; display: grid; grid-template-columns: auto 1fr; gap: 2rem clamp(2.5rem, 7vw, 9rem); align-items: center; padding: 2.5rem var(--edge); }
 .player { position: relative; }
-video { display: block; box-sizing: content-box; width: auto; height: min(100svh - 6.2rem, 60rem); aspect-ratio: 9 / 16; border: 0.6rem solid #020B1C; border-radius: 2.4rem; background: #071226; box-shadow: 0 3rem 6rem rgb(1 8 26 / 0.6); }
+video { display: block; box-sizing: content-box; width: auto; height: min(100svh - 6.2rem, 60rem, 70vw); aspect-ratio: 9 / 16; border: 0.6rem solid #020B1C; border-radius: 2.4rem; background: #071226; box-shadow: 0 3rem 6rem rgb(1 8 26 / 0.6); }
 .js video { cursor: pointer; }
 .player button { position: absolute; inset: auto auto 2.1rem 50%; translate: -50%; background: var(--rival); color: var(--rival-deep); box-shadow: 0 0.75rem 2rem rgb(1 8 26 / 0.7); white-space: nowrap; }
 .playing:not(:hover, :focus-within) button { opacity: 0; }
@@ -253,6 +253,13 @@ pre { max-width: 100%; padding: clamp(1.25rem, 2vw, 2rem); border-radius: 1.25re
     .intro .button { min-height: 3.25rem; padding-inline: 1.5rem; font-size: 1.125rem; }
     .install { justify-content: end; padding-top: 40svh; background: linear-gradient(transparent 22svh, var(--lacquer-deep) 42svh); }
     html:not(.scene) .install { padding-top: var(--bar); }
+    .sheet { --x: 78.5; --y: 49.8; --tall: 177.87; --zoom: 2.2; }
+    .mark { left: 57.8%; top: 45.3%; width: 41.5%; height: 9%; border-radius: 1.4vw; }
+}
+@media (max-aspect-ratio: 1/1) and (prefers-reduced-motion: no-preference) {
+    .js .strip { grid-template-columns: repeat(5, min(68vw, 40svh)); gap: 1.5rem; }
+    .js .strip h3 { font-size: clamp(1.5rem, 2.7vw, 3.1rem); }
+    .js .agenda-view { height: min(100svh, 177.8vw + var(--bar)); }
 }
 
 @media (width < 80rem) {
@@ -284,20 +291,17 @@ pre { max-width: 100%; padding: clamp(1.25rem, 2vw, 2rem); border-radius: 1.25re
     .button { padding-inline: 1.25rem; font-size: 1.0625rem; }
     .path-view { padding-bottom: 3rem; }
     .strip { grid-template-columns: repeat(2, 1fr); }
+    .strip h3 { font-size: min(5.4vw, 1.5rem); }
     .phone { border-width: 0.45rem; border-radius: 1.6rem; }
     .proof { grid-template-columns: 1fr; padding-block: var(--bar) 4rem; }
     .player { order: 1; justify-self: center; }
     video { height: auto; width: min(100% - 1.2rem, 22rem); margin-inline: auto; }
-    .sheet { --x: 78.5; --y: 49.8; --tall: 177.87; --zoom: 2.2; }
-    .mark { left: 57.8%; top: 45.3%; width: 41.5%; height: 9%; border-radius: 1.4vw; }
     .agenda ul { grid-template-columns: 1fr; }
     .links { gap: 0 1.25rem; font-size: 1rem; }
     pre { padding-inline: 1rem; font-size: 0.8125rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 }
 @media (width < 48rem) and (prefers-reduced-motion: no-preference) {
     .js .path { border-radius: 2rem 2rem 0 0; }
-    .js .strip { grid-template-columns: repeat(5, min(68vw, 40svh)); gap: 1.5rem; }
-    .js .agenda-view { height: min(100svh, 177.8vw + var(--bar)); }
 }
 
 /* Sem espaço na vertical, como no celular deitado, nada fica preso. */
@@ -316,13 +320,13 @@ pre { max-width: 100%; padding: clamp(1.25rem, 2vw, 2rem); border-radius: 1.25re
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    *, .stage { transition: none; }
+    * { transition: none !important; }
     .minutes, .booking { height: 170svh; }
 }
 
 /* Sem WebGL, as fotos da própria cena ficam no lugar dela e se dissolvem no fundo. */
-html:not(.scene) :is(.minutes, .booking) { height: auto; }
-html:not(.scene) :is(.pinned, .booking-view) { position: relative; isolation: isolate; height: 100svh; min-height: 44rem; }
+html:not(.scene) .minutes, html:not(.js) .booking { height: auto; }
+html:not(.scene) :is(.pinned, .booking-view) { isolation: isolate; }
 html:not(.scene) :is(.pinned, .booking-view)::before { content: ''; z-index: -1; position: absolute; inset: 0; background: url('assets/scene-minutes.webp') 60% 60% / cover; mask: linear-gradient(to bottom, transparent 4%, #000 34%, #000 78%, transparent); }
 html:not(.scene) .booking-view::before { background-image: url('assets/scene-booked.webp'); background-position: 50% 45%; }
 html:not(.scene) .booking[data-stage='choosing'] .booking-view::before { background-image: none; }
