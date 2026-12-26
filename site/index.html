@@ -16,6 +16,7 @@
         if (document.createElement('canvas').getContext('webgl2')) root.add('scene');
     </script>
     <script type="module" src="booking.js"></script>
+    <script type="module" src="page.js"></script>
     <script type="module">if (root.contains('scene')) import('./scene.js').catch(() => root.remove('scene'));</script>
 </head>
 <body>
@@ -28,16 +29,22 @@
                 <img src="assets/scene-desktop.webp" width="1920" height="1080" alt="">
             </picture>
             <div class="intro">
-                <h1><span class="sr">hourpeg: </span>Página de horário para salão, estúdio, clínica e oficina</h1>
-                <div>
-                    <p>O cliente abre o link, escolhe a hora e confirma, sem criar conta. Dois clientes nunca ficam com o mesmo horário.</p>
-                    <p class="actions">
-                        <a class="button" href="#instalar">Instalar</a>
-                        <a class="button quiet" href="https://github.com/edsuuu/hourpeg">Ver no GitHub</a>
-                    </p>
-                </div>
+                <h1><span class="sr-only">hourpeg: </span>Página de horário para salão, estúdio, clínica e oficina</h1>
+                <p class="pitch">O cliente abre o link, escolhe a hora e confirma. Dois clientes nunca ficam com o mesmo horário. Software livre em Laravel.</p>
+                <p class="actions">
+                    <a class="button" href="#instalar">Instalar</a>
+                    <a class="button quiet" href="https://github.com/edsuuu/hourpeg">Ver no GitHub</a>
+                </p>
             </div>
         </section>
+
+        <nav class="bar" aria-label="Página">
+            <div>
+                <a href="#testar">Testar</a>
+                <a href="#instalar">Instalar</a>
+                <a href="https://github.com/edsuuu/hourpeg">GitHub</a>
+            </div>
+        </nav>
 
         <section class="minutes" data-shot="minutes minutesIn" aria-labelledby="minutes">
             <div class="pinned">
@@ -46,85 +53,132 @@
             </div>
         </section>
 
-        <section class="booking" data-shot="booking booking" aria-labelledby="book">
-            <div class="booking-title">
-                <h2 id="book">Reserve um horário</h2>
-                <p>Studio Aurora é um exemplo. Nada sai daqui.</p>
-            </div>
-            <div class="console js-only">
-                <form data-stage="choosing" aria-labelledby="book">
-                    <fieldset>
-                        <legend>Serviço</legend>
-                        <div class="chips">
-                            <label class="chip"><input type="radio" name="service" value="45" data-label="Corte" checked><span>Corte, 45 min</span></label>
-                            <label class="chip"><input type="radio" name="service" value="30" data-label="Barba"><span>Barba, 30 min</span></label>
-                            <label class="chip"><input type="radio" name="service" value="60" data-label="Escova"><span>Escova, 1 h</span></label>
-                        </div>
-                    </fieldset>
-                    <fieldset>
-                        <legend>Com quem</legend>
-                        <div class="chips">
-                            <label class="chip"><input type="radio" name="professional" value="Lia Prado" checked><span>Lia Prado</span></label>
-                            <label class="chip"><input type="radio" name="professional" value="Caio Nunes"><span>Caio Nunes</span></label>
-                        </div>
-                    </fieldset>
-                    <fieldset class="hours">
-                        <legend>Que horas</legend>
-                        <div class="times"></div>
-                    </fieldset>
-                    <button class="button mine" type="submit">Reservar <span data-time>09:45</span></button>
-                </form>
-                <div class="result" data-stage="booked" hidden>
-                    <h3 tabindex="-1"><span data-time>09:45</span> é seu</h3>
-                    <p><span data-service>Corte</span> com <span data-professional>Lia Prado</span>, até <span data-ends>10:30</span>. No celular do Bruno esse horário ainda aparece livre, e ele também confirma.</p>
-                    <p class="actions">
-                        <button class="button rival" type="button" data-rival>Reservar <span data-time>09:45</span> como Bruno</button>
-                        <button class="button quiet" type="button" data-again>Escolher outro horário</button>
-                    </p>
+        <section class="booking" id="testar" data-shot="booking booking" data-stage="choosing" aria-labelledby="book">
+            <div class="booking-view">
+                <div class="booking-title">
+                    <h2 id="book">Reserve um horário</h2>
+                    <p>Studio Aurora é um exemplo. Nada sai daqui.</p>
                 </div>
-                <div class="result" data-stage="refused" hidden>
-                    <h3 tabindex="-1">Esse horário acabou de ser reservado. Escolha outro.</h3>
-                    <p>É o que Bruno lê. Os <span data-holes>9</span> furos desse horário já são seus, e o pino dele não entra.</p>
-                    <p class="actions"><button class="button mine" type="button" data-again>Começar de novo</button></p>
+                <div class="console js-only">
+                    <form data-panel="choosing" aria-labelledby="book">
+                        <div class="choices">
+                            <fieldset>
+                                <legend>Serviço</legend>
+                                <div class="chips">
+                                    <label class="chip"><input type="radio" name="service" value="45" data-label="Corte" checked><span>Corte, 45 min</span></label>
+                                    <label class="chip"><input type="radio" name="service" value="30" data-label="Barba"><span>Barba, 30 min</span></label>
+                                    <label class="chip"><input type="radio" name="service" value="60" data-label="Escova"><span>Escova, 1 h</span></label>
+                                </div>
+                            </fieldset>
+                            <fieldset>
+                                <legend>Com quem</legend>
+                                <div class="chips">
+                                    <label class="chip"><input type="radio" name="professional" value="Lia Prado" checked><span>Lia Prado</span></label>
+                                    <label class="chip"><input type="radio" name="professional" value="Caio Nunes"><span>Caio Nunes</span></label>
+                                </div>
+                            </fieldset>
+                        </div>
+                        <fieldset>
+                            <legend>Que horas</legend>
+                            <div class="times" data-times="time"></div>
+                        </fieldset>
+                        <button class="reserve" type="submit">Reservar <span data-word="time">09:45</span></button>
+                    </form>
+                    <div class="result" data-panel="booked" hidden>
+                        <p class="lead" tabindex="-1"><span data-word="time">09:45</span> às <span data-word="ends">10:30</span>, <span data-word="service">Corte</span> com <span data-word="professional">Lia Prado</span></p>
+                        <p>No celular do Bruno esse horário ainda aparece livre, e ele também confirma.</p>
+                        <p class="actions">
+                            <button class="button rival" type="button" data-rival>Reservar <span data-word="time">09:45</span> como Bruno</button>
+                            <button class="button quiet" type="button" data-again>Trocar meu horário</button>
+                        </p>
+                    </div>
+                    <form class="as-rival" data-panel="refused" aria-labelledby="book" hidden>
+                        <div class="choices">
+                            <p class="notice" tabindex="-1">
+                                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10.3 3.4a2 2 0 0 1 3.4 0l8.5 14.6a2 2 0 0 1-1.7 3H3.5a2 2 0 0 1-1.7-3ZM11 8.5v6h2v-6Zm0 7.5v2h2v-2Z"/></svg>
+                                Esse horário acabou de ser reservado. Escolha outro.
+                            </p>
+                            <p>É o que Bruno lê. Os <span data-word="holes">9</span> furos de <span data-word="time">09:45</span> já são seus.</p>
+                        </div>
+                        <fieldset>
+                            <legend>Outro horário para Bruno</legend>
+                            <div class="times" data-times="rivalTime"></div>
+                        </fieldset>
+                        <button class="reserve" type="submit">Reservar <span data-word="rivalTime">11:15</span></button>
+                    </form>
+                    <div class="result" data-panel="settled" hidden>
+                        <p class="lead" tabindex="-1">Você às <span data-word="time">09:45</span>, Bruno às <span data-word="rivalTime">11:15</span></p>
+                        <p>Os dois com <span data-word="professional">Lia Prado</span>, sem dividir nenhum furo.</p>
+                        <p class="actions"><button class="button" type="button" data-again>Começar de novo</button></p>
+                    </div>
                 </div>
+                <p class="no-js-only">Com JavaScript ligado, você reserva um horário aqui e vê o segundo cliente ser recusado. A gravação mais abaixo mostra a mesma recusa no produto.</p>
             </div>
-            <p class="no-js-only">Com JavaScript ligado, você reserva um horário aqui e vê o segundo cliente ser recusado. O vídeo abaixo mostra a mesma recusa.</p>
+        </section>
+
+        <section class="path" data-shot="booking proof" data-cover aria-labelledby="path">
+            <div class="path-view">
+                <h2 id="path">O cliente reserva pelo celular</h2>
+                <p>Abre o link, sem baixar aplicativo e sem criar conta.</p>
+                <ol class="strip">
+                    <li><h3>Serviço</h3><div class="phone"><img src="assets/client-service.webp" width="750" height="1624" loading="lazy" alt="O que você quer fazer? Barba, coloração e corte, com preço e duração."></div></li>
+                    <li><h3>Profissional</h3><div class="phone"><img src="assets/client-professional.webp" width="750" height="1624" loading="lazy" alt="Com quem? Sem preferência, Caio Nunes ou Lia Prado."></div></li>
+                    <li><h3>Dia</h3><div class="phone"><img src="assets/client-day.webp" width="750" height="2432" loading="lazy" alt="Que dia? Calendário de dezembro e janeiro, com os dias livres."></div></li>
+                    <li><h3>Hora</h3><div class="phone"><img src="assets/client-time.webp" width="750" height="2312" loading="lazy" alt="Que horas? 08:00 livre e os outros horários da manhã ocupados."></div></li>
+                    <li><h3>Reservado</h3><div class="phone"><img src="assets/client-booked.webp" width="750" height="1726" loading="lazy" alt="Horário reservado, 08:00 até 08:45, com o botão para ver, remarcar ou cancelar."></div></li>
+                </ol>
+            </div>
         </section>
 
         <section class="proof" data-shot="proof proof" aria-labelledby="proof">
-            <video controls muted playsinline preload="metadata" width="720" height="1280" poster="assets/second-customer.png" aria-describedby="video-text">
-                <source src="assets/second-customer.webm" type="video/webm">
-                <source src="assets/second-customer.mp4" type="video/mp4">
-            </video>
-            <div>
+            <div class="player">
+                <video controls muted playsinline preload="metadata" width="720" height="1280" poster="assets/second-customer.png" aria-describedby="video-text">
+                    <source src="assets/second-customer.webm" type="video/webm">
+                    <source src="assets/second-customer.mp4" type="video/mp4">
+                </video>
+                <button class="button js-only" type="button" data-play>Ver a gravação</button>
+            </div>
+            <div class="facts">
                 <h2 id="proof">A recusa no produto</h2>
-                <p id="video-text">Gravação da tela, sem som. Bruno toca em 08:00, preenche os dados, confirma e lê que o horário acabou de ser reservado.</p>
-                <p>O teste do projeto manda 80 pedidos ao mesmo tempo para horários que se sobrepõem, em SQLite e em MySQL. O banco termina sem nenhuma sobreposição.</p>
+                <p id="video-text">Gravação da tela, 13 segundos, sem som. Bruno toca em 08:00, preenche os dados, confirma e lê que o horário acabou de ser reservado.</p>
+                <h3>80 pedidos ao mesmo tempo</h3>
+                <p>O teste do projeto disputa horários que se sobrepõem, em SQLite e em MySQL. O banco termina sem nenhuma sobreposição.</p>
                 <p><a href="https://github.com/edsuuu/hourpeg/blob/main/docs/validacao.md">Ver o resultado dos testes</a></p>
             </div>
         </section>
 
         <section class="agenda" data-shot="agenda agendaOut" aria-labelledby="agenda">
-            <h2 id="agenda">A agenda do negócio</h2>
-            <picture>
-                <source media="(width < 48rem)" srcset="assets/agenda-phone-light.png" width="750" height="1334">
-                <img src="assets/agenda-light.png" width="2048" height="1512" loading="lazy" alt="Agenda do dia do Studio Aurora: duas colunas, Caio Nunes e Lia Prado, com reservas em blocos e as horas fechadas hachuradas.">
-            </picture>
+            <div class="agenda-title">
+                <h2 id="agenda">A agenda do negócio</h2>
+                <p>A reserva de Marina, às 08:00, na coluna da Lia.</p>
+            </div>
+            <div class="agenda-stage" data-cover>
+                <div class="agenda-view">
+                    <div class="sheet">
+                        <picture>
+                            <source media="(max-width: 47.99rem)" srcset="assets/agenda-phone.webp" width="750" height="1334">
+                            <img src="assets/agenda.webp" width="2880" height="2000" loading="lazy" alt="Agenda do dia do Studio Aurora: duas colunas, Caio Nunes e Lia Prado, com reservas em blocos e as horas fechadas hachuradas.">
+                        </picture>
+                        <i class="mark"></i>
+                    </div>
+                </div>
+            </div>
             <ul>
-                <li>Uma coluna por profissional. Tocar numa reserva abre para remarcar ou cancelar.</li>
-                <li>Expediente, folga e bloqueio tiram o horário da página do cliente.</li>
-                <li>Confirmação, lembrete, remarcação e cancelamento vão por e-mail.</li>
-                <li>Vários negócios na mesma instalação, cada um no seu subdomínio, sem ver os dados do outro.</li>
+                <li><h3>Uma coluna por profissional</h3><p>Toque numa reserva para remarcar ou cancelar.</p></li>
+                <li><h3>Expediente, folga e bloqueio</h3><p>Tiram o horário da página do cliente.</p></li>
+                <li><h3>Avisos por e-mail</h3><p>Confirmação, lembrete, remarcação e cancelamento.</p></li>
+                <li><h3>Vários negócios</h3><p>Cada um no seu subdomínio, sem ver os dados do outro.</p></li>
             </ul>
         </section>
 
         <section class="install" id="instalar" data-shot="install installOut" aria-labelledby="install">
             <h2 id="install">Instalar</h2>
-            <p>Precisa de PHP 8.4, Composer e Node 22. Começa em SQLite, sem serviço externo.</p>
+            <p>Precisa de PHP 8.4, Composer 2, Node 22.12 ou mais novo e Git. Começa em SQLite, sem serviço externo.</p>
             <pre tabindex="0" aria-label="Comandos de instalação"><code>git clone https://github.com/edsuuu/hourpeg.git
 cd hourpeg
 composer setup
 composer dev</code></pre>
+            <p>Abre em localhost:8000, com dois negócios de exemplo.</p>
             <p class="actions">
                 <button class="button js-only" type="button" data-copy>Copiar comandos</button>
                 <a class="button quiet" href="https://github.com/edsuuu/hourpeg">Ver no GitHub</a>

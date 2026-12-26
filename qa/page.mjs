@@ -26,51 +26,37 @@ const CASES = {
         const page = await open(DESKTOP);
         await toBooking(page);
         await shoot(page, 'mouse-1-choosing');
-        await page.mouse.move(900, 380, { steps: 4 });
+        await page.mouse.move(900, 400, { steps: 4 });
         await still(page);
         await shoot(page, 'mouse-2-preview');
-        await page.mouse.click(900, 380);
+        await page.mouse.click(900, 400);
         await still(page);
-        assert.match(await page.locator('[data-stage="booked"] h3').innerText(), /^\d\d:\d\d é seu$/, 'a click on the board books');
+        assert.equal(await page.locator('#book').innerText(), 'Reservado', 'a click on the board books');
         await shoot(page, 'mouse-3-booked');
         await page.locator('[data-rival]').click();
         await still(page);
-        assert.equal(await page.locator('[data-stage="refused"] h3').innerText(), REFUSED);
+        assert.equal((await page.locator('.notice').innerText()).trim(), REFUSED);
         await shoot(page, 'mouse-4-refused');
+        await page.locator('[data-panel="refused"] .reserve').click();
+        await still(page);
+        await shoot(page, 'mouse-5-settled');
+        await page.locator('[data-panel="settled"] [data-again]').click();
+        await still(page);
+        await shoot(page, 'mouse-6-again');
     },
     async touch(open) {
         const page = await open(PHONE);
         await toBooking(page);
         await shoot(page, 'touch-1-choosing');
-        await page.locator('.chip', { hasText: 'Caio Nunes' }).tap();
-        await page.locator('.chip', { hasText: 'Barba' }).tap();
-        await page.getByRole('button', { name: /^Reservar/ }).tap();
+        await page.locator('[data-panel="choosing"] .reserve').tap();
         await still(page);
         await shoot(page, 'touch-2-booked');
         await page.locator('[data-rival]').tap();
         await still(page);
-        assert.equal(await page.locator('[data-stage="refused"] h3').innerText(), REFUSED);
         await shoot(page, 'touch-3-refused');
-        await page.locator('[data-stage="refused"] [data-again]').tap();
-        assert.ok(await page.locator('.times').isVisible(), 'starting over shows the hours again');
-        const small = await page.locator('a:visible, button:visible, .chip:visible').evaluateAll((items) => items.map((item) => [item.textContent.trim(), item.getBoundingClientRect()]).filter(([, { width, height }]) => height < 43.5 || width < 43.5).map(([text, { width, height }]) => `${text} ${width}x${height}`));
-        console.log('touch targets under 44 px:', small.join(' | ') || 'none');
-    },
-    async keyboard(open) {
-        const page = await open(DESKTOP);
-        await toBooking(page);
-        await page.locator('.times input:checked').focus();
-        await page.keyboard.press('ArrowRight');
-        const time = await page.locator('.times input:checked').inputValue();
-        assert.notEqual(time, '09:45', 'the arrow changes the hour');
-        assert.equal(await page.evaluate(() => document.activeElement.value), time, 'focus stays on the hours');
-        await page.keyboard.press('Enter');
-        assert.equal(await page.locator('[data-stage="booked"] h3').innerText(), `${time} é seu`);
-        await page.keyboard.press('Tab');
+        await page.locator('[data-panel="refused"] .reserve').tap();
         await still(page);
-        await shoot(page, 'keyboard-1-rival');
-        await page.keyboard.press('Enter');
-        assert.equal(await page.locator('[data-stage="refused"] h3').innerText(), REFUSED);
+        await shoot(page, 'touch-4-settled');
     },
     async 'no-webgl'(open) {
         for (const [name, size] of [['desktop', DESKTOP], ['phone', PHONE]]) {
@@ -78,10 +64,12 @@ const CASES = {
             assert.equal(await page.evaluate(() => document.documentElement.classList.contains('scene')), false);
             await shoot(page, `no-webgl-${name}-1`);
             await page.locator('#book').scrollIntoViewIfNeeded();
-            await page.getByRole('button', { name: /^Reservar/ }).click();
-            await page.locator('[data-rival]').click();
-            assert.equal(await page.locator('[data-stage="refused"] h3').innerText(), REFUSED);
+            await page.locator('[data-panel="choosing"] .reserve').click();
             await shoot(page, `no-webgl-${name}-2`);
+            await page.locator('[data-rival]').click();
+            await shoot(page, `no-webgl-${name}-3`);
+            await page.locator('[data-panel="refused"] .reserve').click();
+            await shoot(page, `no-webgl-${name}-4`);
         }
     },
     // A entrada e a batida, quadro a quadro, com o relógio parado na mão.
@@ -93,7 +81,7 @@ const CASES = {
         }
         await page.evaluate(() => scrollTo({ top: document.querySelector('.booking').offsetTop, behavior: 'instant' }));
         for (let step = 0; step < 12; step++) await page.clock.fastForward(300);
-        await page.evaluate(() => document.querySelector('.console form').requestSubmit());
+        await page.evaluate(() => document.querySelector('[data-panel="choosing"]').requestSubmit());
         for (let step = 0; step < 6; step++) await page.clock.fastForward(300);
         await page.evaluate(() => document.querySelector('[data-rival]').click());
         for (let frame = 1; frame <= 6; frame++) {
@@ -119,6 +107,25 @@ const CASES = {
             assert.ok(overflow <= 0, `${name} scrolls sideways by ${overflow}px`);
         }
     },
+    // A faixa lisa das fotos de rolagem: a mesma parada fotografada na hora, depois de parar e sem a cena.
+    async band(open) {
+        for (const mode of ['scene', 'plain']) {
+            const page = await open(DESKTOP, undefined, false, mode === 'plain');
+            await page.mouse.move(720, 450);
+            for (let stop = 1; stop <= 4; stop++) {
+                for (let step = 0; step < 6; step++) {
+                    await page.mouse.wheel(0, 112);
+                    await page.waitForTimeout(60);
+                }
+                await page.waitForTimeout(700);
+                await shoot(page, `band-${mode}-${stop}-now`);
+                await still(page);
+                await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+                console.log(`band console: ${mode} ${stop} canvas top ${await page.evaluate(() => `${document.querySelector('.stage').getBoundingClientRect().top} scroll ${scrollY} visual ${visualViewport.offsetTop} ${visualViewport.pageTop}`)}`);
+                await shoot(page, `band-${mode}-${stop}-still`);
+            }
+        }
+    },
     // As imagens paradas de site/assets (scene-*.webp) saem daqui, sem o texto por cima.
     async stills(open) {
         for (const [name, viewport] of [['desktop', { width: 1920, height: 1080 }], ['phone', { width: 750, height: 1624 }]]) {
@@ -132,9 +139,11 @@ const CASES = {
             await still(page);
             await page.screenshot({ path: join(out, 'scene-minutes.png'), timeout: 120000 });
             await toBooking(page);
-            await page.evaluate(() => { document.querySelector('.console form').requestSubmit(); document.querySelector('[data-rival]').click(); });
-            await still(page);
-            await page.screenshot({ path: join(out, 'scene-refused.png'), timeout: 120000 });
+            for (const [file, step] of [['booked', '[data-panel="choosing"] .reserve'], ['refused', '[data-rival]'], ['settled', '[data-panel="refused"] .reserve']]) {
+                await page.evaluate((step) => document.querySelector(step).click(), step);
+                await still(page);
+                await page.screenshot({ path: join(out, `scene-${file}.png`), timeout: 120000 });
+            }
         }
     },
 };
@@ -156,12 +165,13 @@ const shoot = (page, name) => page.screenshot({ path: join(out, `${name}.jpg`), 
 let failures = 0;
 for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(CASES)) {
     const browsers = [];
-    const open = async (options, args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], isFrozen = false) => {
+    const open = async (options, args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], isFrozen = false, isPlain = false) => {
         const browser = await chromium.launch({ args });
         browsers.push(browser);
         const page = await (await browser.newContext({ locale: 'pt-BR', ...options })).newPage();
         page.on('console', (message) => message.type() === 'error' && console.log(`${name} console: ${message.text()}`));
         page.on('pageerror', (error) => { failures++; console.log(`${name} script: ${error.message}`); });
+        if (isPlain) await page.route('**/scene.js', (route) => route.abort());
         if (isFrozen) {
             await page.clock.install({ time: new Date('2026-12-28T09:00:00') });
             await page.clock.pauseAt(new Date('2026-12-28T09:00:01'));

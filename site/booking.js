@@ -6,89 +6,95 @@ export const DAY = {
 };
 const CLOSES = 18 * 60;
 const TIMES = ['08:00', '09:00', '09:45', '10:30', '11:15', '13:00', '14:00', '15:00', '16:00', '17:00'];
+const TITLES = { choosing: 'Reserve um horário', booked: 'Reservado', refused: 'Ocupado', settled: 'Cada um no seu horário' };
 
 export const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 const clock = (total) => `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 const find = (selector) => document.querySelector(selector);
 const all = (selector) => [...document.querySelectorAll(selector)];
 
-export const booking = { stage: 'choosing', time: '09:45', length: 45, professional: 'Lia Prado', preview: null };
+export const booking = { stage: 'choosing', time: '09:45', length: 45, professional: 'Lia Prado', preview: null, rivalTime: null };
+const ends = () => clock(minutes(booking.time) + booking.length);
 
-export function isFree(time, { length, professional } = booking) {
+/** Vazio quando o horário está livre; senão, a palavra que o produto escreve nele. */
+function reason(time, { length, professional }, others = []) {
     const starts = minutes(time);
-    if (starts + length > CLOSES) return false;
+    const overlaps = [...DAY[professional], ...others].filter(([from, to]) => starts < minutes(to) && starts + length > minutes(from));
+    if (overlaps.some(([from]) => starts >= minutes(from))) return 'Ocupado';
 
-    return DAY[professional].every(([from, to]) => starts >= minutes(to) || starts + length <= minutes(from));
+    return overlaps.length || starts + length > CLOSES ? 'Não cabe' : '';
 }
 
-export const freeTimes = (choice = booking) => TIMES.filter((time) => isFree(time, choice));
+export const freeTimes = (choice = booking, others) => TIMES.filter((time) => !reason(time, choice, others));
+const mine = () => [[booking.time, ends()]];
 
-function drawTimes() {
-    find('.times').innerHTML = TIMES.map((time) => {
-        const taken = !isFree(time);
+function drawTimes(name, others) {
+    find(`[data-times="${name}"]`).innerHTML = TIMES.map((time) => {
+        const taken = reason(time, booking, others);
 
-        return `<label class="chip"><input type="radio" name="time" value="${time}"${time === booking.time ? ' checked' : ''}${taken ? ' disabled' : ''}><span>${time}${taken ? '<span class="sr"> ocupado</span>' : ''}</span></label>`;
+        return `<label class="chip"><input type="radio" name="${name}" value="${time}"${time === booking[name] ? ' checked' : ''}${taken ? ' disabled' : ''}><span>${time}${taken ? ` <small>${taken}</small>` : ''}</span></label>`;
     }).join('');
 }
 
 function draw() {
     const words = {
         time: booking.time,
-        ends: clock(minutes(booking.time) + booking.length),
+        ends: ends(),
         service: find('[name="service"]:checked').dataset.label,
         professional: booking.professional,
         holes: booking.length / 5,
+        rivalTime: booking.rivalTime,
     };
-    for (const [name, text] of Object.entries(words)) for (const element of all(`[data-${name}]`)) element.textContent = text;
-    for (const element of all('[data-stage]')) element.hidden = element.dataset.stage !== booking.stage;
+    for (const element of all('[data-word]')) element.textContent = words[element.dataset.word];
+    for (const element of all('[data-panel]')) element.hidden = element.dataset.panel !== booking.stage;
+    find('.booking').dataset.stage = booking.stage;
+    find('#book').textContent = TITLES[booking.stage];
     document.dispatchEvent(new CustomEvent('booking'));
 }
 
-function goTo(stage, focus) {
+function goTo(stage) {
     booking.stage = stage;
     draw();
-    find(focus)?.focus({ preventScroll: true });
+    find(stage === 'choosing' ? '[name="time"]:checked' : `[data-panel="${stage}"] [tabindex]`).focus({ preventScroll: true });
 }
 
 export function choose(choice) {
     Object.assign(booking, choice, { preview: null });
-    if (!isFree(booking.time)) booking.time = freeTimes()[0];
+    if (reason(booking.time, booking)) booking.time = freeTimes()[0];
     find(`[name="professional"][value="${booking.professional}"]`).checked = true;
     // Só a hora mudou: redesenhar a lista tiraria o foco de quem usa as setas.
-    if (choice.length || choice.professional) drawTimes();
+    if (choice.length || choice.professional) drawTimes('time');
+    else find(`[name="time"][value="${booking.time}"]`).checked = true;
     draw();
 }
 
-export const reserve = () => goTo('booked', '[data-stage="booked"] h3');
+export const reserve = () => goTo('booked');
 
-find('.console form').addEventListener('change', ({ target }) => {
+/** Bruno perde o horário e a página sugere o livre mais perto do que ele queria. */
+function refuse() {
+    const distance = (time) => Math.abs(minutes(time) - minutes(booking.time));
+    booking.rivalTime = freeTimes(booking, mine()).sort((one, other) => distance(one) - distance(other))[0];
+    drawTimes('rivalTime', mine());
+    goTo('refused');
+}
+
+const [choosing, refused] = ['choosing', 'refused'].map((stage) => find(`[data-panel="${stage}"]`));
+choosing.addEventListener('change', ({ target }) => {
     if (target.name === 'time') return choose({ time: target.value });
     choose(target.name === 'service' ? { length: Number(target.value) } : { professional: target.value });
 });
-
-find('.console form').addEventListener('submit', (event) => {
-    event.preventDefault();
-    reserve();
+refused.addEventListener('change', ({ target }) => {
+    booking.rivalTime = target.value;
+    draw();
 });
-
-find('[data-rival]').addEventListener('click', () => goTo('refused', '[data-stage="refused"] h3'));
-for (const button of all('[data-again]')) button.addEventListener('click', () => goTo('choosing', '.times input:checked'));
-
-drawTimes();
-draw();
-
-find('[data-copy]').addEventListener('click', async ({ currentTarget }) => {
-    const copied = await navigator.clipboard?.writeText(find('.install code').textContent).then(() => true, () => false);
-    currentTarget.textContent = copied ? 'Copiado' : 'Não deu para copiar. Selecione o texto.';
-    setTimeout(() => { currentTarget.textContent = 'Copiar comandos'; }, 2500);
-});
-
-// O vídeo toca uma vez quando aparece. Com movimento reduzido, só pelo botão dele.
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const video = find('video');
-    new IntersectionObserver(([entry], observer) => {
-        if (!entry.isIntersecting) return;
-        video.play().catch(() => {});
-        observer.disconnect();
-    }, { threshold: 0.6 }).observe(video);
+for (const [form, stage] of [[choosing, 'booked'], [refused, 'settled']]) {
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        goTo(stage);
+    });
 }
+find('[data-rival]').addEventListener('click', refuse);
+for (const button of all('[data-again]')) button.addEventListener('click', () => goTo('choosing'));
+
+drawTimes('time');
+draw();

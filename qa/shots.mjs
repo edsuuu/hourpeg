@@ -42,13 +42,17 @@ for (const { name, width, height, ...options } of CASES.filter(({ name }) => pro
     }
     // Rola com a roda, como a pessoa, e fotografa a cada 0,75 de janela.
     await page.mouse.move(width / 2, height / 2);
-    for (let shot = 1; shot <= 30; shot++) {
+    for (let shot = 1; shot <= 45; shot++) {
         const before = await page.evaluate(() => scrollY);
         for (let step = 0; step < 6; step++) {
             await page.mouse.wheel(0, height / 8);
             await page.waitForTimeout(60);
         }
-        await page.waitForTimeout(700);
+        await page.waitForTimeout(500);
+        if (options.javaScriptEnabled !== false) {
+            await page.waitForFunction(() => !document.querySelector('.stage').hasAttribute('data-moving'), null, { timeout: 60000, polling: 200 });
+            await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        }
         if ((await page.evaluate(() => scrollY)) === before) break;
         await page.screenshot({ path: join(out, `${name}-${String(shot).padStart(2, '0')}.jpg`), type: 'jpeg', quality: 80 });
     }

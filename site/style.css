@@ -12,14 +12,18 @@
     font-display: swap;
 }
 
-/* Laca vinho, rosa das letras. Laranja é a sua reserva; azul-claro é a de Bruno. */
+@property --shade { syntax: '<color>'; inherits: true; initial-value: #3A0512; }
+
+/* Laca vinho, rosa das letras. Laranja é a sua reserva; azul é a de Bruno. */
 :root {
     --lacquer: #5E0F20;
     --lacquer-deep: #3A0512;
     --blush: #FBDCDF;
     --mine: #FF8A2B;
     --rival: #9AD2F5;
+    --rival-deep: #04183A;
     --edge: clamp(1.25rem, 4vw, 5rem);
+    --bar: 4.5rem;
     --press: 140ms cubic-bezier(0.2, 0, 0, 1);
     color-scheme: dark;
 }
@@ -34,14 +38,15 @@ body {
     overflow-x: clip;
 }
 
-h1, h2, h3 { font-family: 'Special Gothic Expanded', 'Arial Black', sans-serif; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
+h1, h2, h3, .lead, .times, .reserve span { font-family: 'Special Gothic Expanded', 'Arial Black', sans-serif; font-weight: 400; letter-spacing: -0.02em; }
+h1, h2, h3 { text-wrap: balance; }
 h2 { font-size: clamp(2.1rem, 5.6vw, 6.75rem); line-height: 0.98; }
-h3 { font-size: clamp(1.5rem, 3.1vw, 3.5rem); line-height: 1.04; }
-h3:focus { outline: none; }
+h3 { font-size: clamp(1.5rem, 2.7vw, 3.1rem); line-height: 1.04; }
 p { max-width: 34em; text-wrap: pretty; }
 a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 0.08em; }
 [hidden] { display: none !important; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[tabindex='-1']:focus { outline: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html:not(.js) .js-only, .js .no-js-only { display: none; }
 
 :focus-visible { outline: 3px solid var(--blush); outline-offset: 4px; }
@@ -50,164 +55,274 @@ html:not(.js) .js-only, .js .no-js-only { display: none; }
 .ready .stage { opacity: 1; }
 main { position: relative; }
 .picking { cursor: pointer; }
-.ready :is(.intro, .pinned, .booking, .proof > div, .agenda h2, .agenda ul, .install) { opacity: var(--near, 1); }
+.ready :is(.intro, .pinned > *, .booking-view, .facts, .player, .agenda-title, .agenda ul, .install) { opacity: var(--near, 1); }
+/* Quem está usando o formulário nunca o vê sumir. */
+.ready .booking-view:focus-within { opacity: 1; }
 
 .button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.3em;
-    min-height: 3.25rem;
-    padding: 0.6rem 1.7rem;
+    min-height: 3.5rem;
+    padding: 0.6rem 1.9rem;
     border: 0;
     border-radius: 99rem;
     background: var(--blush);
     color: var(--lacquer-deep);
-    font: 650 1.125rem/1.2 'Special Gothic', system-ui, sans-serif;
+    font: 650 1.25rem/1.2 'Special Gothic', system-ui, sans-serif;
     text-decoration: none;
     cursor: pointer;
-    transition: transform var(--press), background-color var(--press), box-shadow var(--press);
+    transition: transform var(--press), background-color var(--press), color var(--press), box-shadow var(--press), opacity var(--press);
 }
 .button.quiet { background: transparent; color: var(--blush); box-shadow: inset 0 0 0 2px var(--blush); }
-.button.mine { background: var(--mine); }
-.button.rival { background: var(--rival); }
-.button:active { transform: translateY(2px) scale(0.985); }
+.button.rival { background: var(--rival); color: var(--rival-deep); }
+.button:active, .reserve:active { transform: translateY(2px) scale(0.985); }
 @media (hover: hover) {
     .button:hover { background: #fff; }
     .button.quiet:hover { background: var(--blush); color: var(--lacquer-deep); }
 }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
+/* O caminho fixo começa depois da primeira dobra, que já tem os mesmos botões grandes. */
+.bar { position: sticky; top: 0.75rem; z-index: 5; display: flex; justify-content: flex-end; height: 0; padding-inline: var(--edge); }
+.bar div { display: flex; height: 2.75rem; border-radius: 99rem; background: var(--lacquer-deep); }
+.bar a { display: grid; place-items: center; min-width: 2.75rem; padding: 0 1.1rem; border-radius: 99rem; font-size: 1.0625rem; font-weight: 600; text-decoration: none; transition: background-color var(--press), color var(--press); }
+.bar a:focus-visible { outline-offset: -4px; }
+@media (hover: hover) { .bar a:hover { background: var(--blush); color: var(--lacquer-deep); } }
+
 /* A primeira dobra: o nome é a cena; o texto fica na faixa lisa entre o nome e o dia. */
-.hero { --unit: min(100vw / 114, 100svh / 70); position: relative; height: 100svh; min-height: 34rem; }
+.hero { --unit: min(100vw / 128, 100lvh / 80); position: relative; height: 100svh; min-height: 34rem; }
 .intro {
     position: absolute;
-    inset: calc(50% - var(--unit) * 8.5) var(--edge) auto;
+    inset: calc(50lvh - var(--unit) * 9.6) calc(50% - min(var(--unit) * 61, 50% - var(--edge))) auto;
     display: grid;
-    grid-template-columns: 1.35fr 1fr;
-    gap: 2rem clamp(2rem, 5vw, 6rem);
-    align-items: start;
+    grid-template-columns: 1.62fr 1fr;
+    gap: calc(var(--unit) * 2) clamp(2rem, 4vw, 5rem);
 }
-.intro h1 { font-size: clamp(1.6rem, 3.05vw, 3.6rem); line-height: 1.04; }
-.intro .actions { margin-top: 1.25rem; }
+.intro h1 { font-size: calc(var(--unit) * 4.55); line-height: 1.04; }
+.pitch { grid-area: 1 / 2 / span 2; }
+.intro .button { min-height: 3.75rem; padding-inline: 2.4rem; font-size: 1.375rem; }
 .still { display: none; }
 html:not(.scene) .still { display: block; }
-.still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.still img { position: absolute; inset: 0; width: 100%; height: 100lvh; object-fit: cover; }
 
 .minutes { height: 230svh; }
-.pinned { position: sticky; top: 0; height: 100svh; padding: clamp(2rem, 7svh, 5rem) var(--edge); }
+.pinned { position: sticky; top: 0; height: 100svh; padding: clamp(3rem, 8svh, 5rem) var(--edge); }
 .pinned h2 { max-width: 9.5em; }
 .pinned p { margin-top: 1.25rem; max-width: 26em; }
 
-/* Sem WebGL, as fotos da própria cena ficam no lugar dela. */
-html:not(.scene) .minutes { height: auto; }
-html:not(.scene) .pinned { position: static; background: url('assets/scene-minutes.webp') 60% 100% / cover; }
-
-.booking { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: clamp(2rem, 6svh, 4rem) var(--edge) clamp(1.25rem, 4svh, 2.5rem); }
-html:not(.scene) .booking { min-height: 0; }
-html:not(.js) .booking { min-height: 100svh; background: url('assets/scene-refused.webp') 50% 40% / cover; }
-.booking::before { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(to top, rgb(58 5 18 / 0.94) 35%, transparent); pointer-events: none; }
-.booking::after { content: ''; position: absolute; inset: 0 0 62%; background: linear-gradient(to bottom, rgb(58 5 18 / 0.7) 20%, transparent); pointer-events: none; }
-.booking > * { position: relative; z-index: 1; }
-.booking-title { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.5rem 2rem; }
-.booking-title p { max-width: none; }
-.console form { display: grid; grid-template-columns: auto auto 1fr; gap: 1.25rem clamp(1.5rem, 3vw, 3.5rem); align-items: end; }
-.console { min-height: 13rem; display: grid; align-items: end; }
+/* A reserva fica presa por mais de uma tela: dá tempo de usar. */
+.booking { height: 230svh; transition: --shade 260ms linear; }
+.booking[data-stage='refused'] { --shade: #04183A; transition-delay: 340ms; }
+.booking-view { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem; padding: var(--bar) var(--edge) clamp(1.25rem, 4svh, 2.5rem); }
+.booking-view::before { content: ''; position: absolute; inset: 48% 0 0; background: linear-gradient(to top, var(--shade) 30%, transparent); pointer-events: none; }
+.booking-view::after { content: ''; position: absolute; inset: 0 0 60%; background: linear-gradient(to bottom, color-mix(in srgb, var(--shade) 75%, transparent), transparent); pointer-events: none; }
+.booking-view > * { position: relative; z-index: 1; }
+.booking h2 { transform-origin: 0 60%; }
+.booking[data-stage='booked'] h2 { font-size: min((100vw - 2 * var(--edge)) / 6.4, 30svh); line-height: 0.86; }
+.booking[data-stage='refused'] h2 { font-size: min((100vw - 2 * var(--edge)) / 5.35, 34svh); line-height: 0.86; }
+.booking-title p { margin-top: 0.75rem; }
+.booking:not([data-stage='choosing']) .booking-title p { display: none; }
+.console form { display: grid; grid-template-columns: 25rem 1fr auto; gap: 1.25rem clamp(1.5rem, 3vw, 3.5rem); align-items: end; }
+.choices { display: grid; gap: 1.1rem; }
 fieldset { border: 0; padding: 0; min-width: 0; }
 legend { padding: 0 0 0.5rem; font-weight: 600; }
-.chips, .times { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chips { display: flex; gap: 0.5rem; }
 .chip { position: relative; display: block; cursor: pointer; }
 .chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 .chip > span {
     display: grid;
-    place-items: center;
-    min-height: 2.875rem;
+    place-content: center;
+    justify-items: center;
+    min-height: 3rem;
     padding: 0 1.1rem;
     border-radius: 99rem;
-    background: rgb(58 5 18 / 0.9);
-    box-shadow: inset 0 0 0 1.5px rgb(251 220 223 / 0.6);
+    background: var(--lacquer-deep);
+    box-shadow: inset 0 0 0 2px rgb(251 220 223 / 0.65);
     font-size: 1.0625rem;
     font-weight: 600;
-    font-variant-numeric: tabular-nums;
     white-space: nowrap;
     transition: background-color var(--press), color var(--press);
 }
 .chip input:checked + span { background: var(--mine); color: var(--lacquer-deep); box-shadow: none; }
 .chip input:focus-visible + span { outline: 3px solid var(--blush); outline-offset: 3px; }
+.times { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; }
+.times .chip > span { min-height: 4.25rem; padding: 0; border-radius: 1.4rem; font-size: 1.5rem; font-weight: 400; line-height: 1; }
+.times small { margin-top: 0.3em; font: 600 0.9375rem/1 'Special Gothic', system-ui, sans-serif; letter-spacing: 0; }
 .chip input:disabled { cursor: not-allowed; }
-.chip input:disabled + span { background: none; box-shadow: none; color: #E0A3AC; text-decoration: line-through; }
+.chip input:disabled + span { background: #26030B; box-shadow: none; color: #DDA2AB; font-size: 1.1875rem; }
 @media (hover: hover) { .chip:hover input:not(:checked, :disabled) + span { background: var(--blush); color: var(--lacquer-deep); } }
-.console .hours { grid-column: 1 / -1; grid-row: 2; }
-.console form > .button { justify-self: end; min-width: 14rem; min-height: 3.75rem; font-size: 1.25rem; }
-.result p { margin-top: 0.75rem; }
+.reserve {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 0.35rem;
+    min-width: 16.5rem;
+    min-height: 9rem;
+    padding: 1rem 1.75rem;
+    border: 0;
+    border-radius: 1.75rem;
+    background: var(--mine);
+    color: var(--lacquer-deep);
+    font: 650 1.375rem/1 'Special Gothic', system-ui, sans-serif;
+    text-align: start;
+    cursor: pointer;
+    transition: transform var(--press), background-color var(--press);
+}
+.reserve span { font-size: 3.25rem; }
+@media (hover: hover) { .reserve:hover { background: #FFA65C; } .as-rival .reserve:hover { background: #C3E5FB; } }
+.lead { font-size: clamp(1.5rem, 2.9vw, 3.3rem); line-height: 1.06; max-width: none; }
+.result p + p { margin-top: 0.75rem; }
 .result .actions { margin-top: 1.25rem; }
 
-.proof { min-height: 100svh; display: grid; grid-template-columns: auto 1fr; gap: 2rem clamp(2.5rem, 8vw, 10rem); align-items: center; padding: 6rem var(--edge); }
-video { display: block; width: min(38vw, 84svh * 9 / 16, 34rem); height: auto; aspect-ratio: 9 / 16; border-radius: 1.75rem; background: #071226; box-shadow: 0 3rem 6rem rgb(30 0 8 / 0.6), 0 0.5rem 1.25rem rgb(30 0 8 / 0.45); }
-.proof > div { padding-bottom: 12svh; }
-.proof p { margin-top: 1.5rem; }
-.proof a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.as-rival .chip > span { background: #0A2A5C; box-shadow: inset 0 0 0 2px rgb(154 210 245 / 0.7); }
+.as-rival .chip input:checked + span, .as-rival .reserve { background: var(--rival); color: var(--rival-deep); }
+.as-rival .chip input:checked + span { box-shadow: none; }
+.as-rival .chip input:disabled + span { background: #020D22; box-shadow: none; color: #9DB9DB; }
+/* As cores do aviso são as do tema escuro do produto. */
+.notice { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: center; padding: 1rem 1.25rem; border-radius: 0.75rem; background: #45171A; color: #FFB4AB; font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
 
-.agenda { padding: 6rem var(--edge) 8rem; }
-.agenda img { display: block; width: 100%; height: auto; margin-top: clamp(1.5rem, 4vw, 3.5rem); border-radius: clamp(0.75rem, 1.4vw, 1.5rem); box-shadow: 0 3rem 7rem rgb(30 0 8 / 0.6), 0 0.5rem 1.25rem rgb(30 0 8 / 0.45); }
-.agenda ul { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem clamp(1.5rem, 3vw, 3.5rem); margin-top: 3rem; padding: 0; list-style: none; }
+/* As telas de verdade, grandes, passam enquanto a página rola. */
+.path { position: relative; z-index: 2; background: var(--mine); color: var(--lacquer-deep); }
+.path-view { padding: var(--bar) 0 4rem; }
+.path-view > :not(ol) { margin-inline: var(--edge); }
+.path-view > p { margin-top: 0.75rem; font-weight: 550; }
+.path :focus-visible { outline-color: var(--lacquer-deep); }
+.strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2rem clamp(1rem, 2vw, 2.5rem); margin-top: 2.5rem; padding: 0 var(--edge); list-style: none; }
+.strip h3 { margin-bottom: 0.9rem; }
+.phone { aspect-ratio: 375 / 720; border: 0.6rem solid var(--lacquer-deep); border-radius: 2.4rem; background: #F0F5FA; overflow: clip; box-shadow: 0 2.5rem 4rem rgb(94 30 0 / 0.35); }
+.phone img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 
-.install { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: start; gap: 1.5rem; padding: 5rem var(--edge) 3rem; }
-pre { max-width: 100%; padding: clamp(1.25rem, 2.4vw, 2.25rem); border-radius: 1.25rem; background: var(--lacquer-deep); font: 500 clamp(0.95rem, 1.35vw, 1.4rem)/1.7 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; overflow-x: auto; }
-.install > p:first-of-type { max-width: 22em; }
+.proof { min-height: 100svh; display: grid; grid-template-columns: auto 1fr; gap: 2rem clamp(2.5rem, 7vw, 9rem); align-items: center; padding: 2.5rem var(--edge); }
+.player { position: relative; }
+video { display: block; box-sizing: content-box; height: min(100svh - 6.2rem, 60rem); max-width: 100%; aspect-ratio: 9 / 16; border: 0.6rem solid #020B1C; border-radius: 2.4rem; background: #071226; box-shadow: 0 3rem 6rem rgb(1 8 26 / 0.6); }
+.js video { cursor: pointer; }
+.player button { position: absolute; inset: auto auto 2.1rem 50%; translate: -50%; background: var(--rival); color: var(--rival-deep); box-shadow: 0 0.75rem 2rem rgb(1 8 26 / 0.7); white-space: nowrap; }
+.playing:not(:hover, :focus-within) button { opacity: 0; }
+.facts h3 { margin-top: 2.5rem; }
+.facts h2 + p { margin-top: 1.5rem; }
+.facts h3 + p, .facts p:last-child { margin-top: 0.75rem; }
+.facts a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
+.agenda-title { padding: calc(var(--bar) + 2rem) var(--edge) clamp(2rem, 6svh, 4rem); }
+.agenda-title p { margin-top: 1rem; }
+.agenda-stage { position: relative; z-index: 2; background: #F0F5FA; }
+.agenda-view { overflow: clip; }
+.sheet { position: relative; transform-origin: 0 0; --x: 76.3; --y: 22.2; --tall: 69.44; --zoom: 1.95; }
+.sheet img { display: block; width: 100%; height: auto; }
+.mark { position: absolute; left: 52.6%; top: 19.7%; width: 47.3%; height: 5.1%; border: max(3px, 0.3vw) solid var(--mine); border-radius: 0.7vw; }
+.agenda ul { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(2rem, 6svh, 4.5rem) clamp(2rem, 6vw, 7rem); padding: clamp(5rem, 16svh, 9rem) var(--edge); list-style: none; }
+.agenda li h3 { font-size: clamp(1.5rem, 3.3vw, 4rem); }
+.agenda li p { margin-top: 0.6rem; }
+
+.install { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: start; gap: 1.25rem; padding: var(--bar) var(--edge) 3rem; }
+pre { max-width: 100%; padding: clamp(1.25rem, 2vw, 2rem); border-radius: 1.25rem; background: var(--lacquer-deep); font: 500 clamp(0.95rem, 1.35vw, 1.4rem)/1.7 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; overflow-x: auto; }
+.install > p { max-width: 25em; }
 .links { max-width: 34rem; display: flex; flex-wrap: wrap; gap: 0 1.75rem; padding: 0; list-style: none; font-size: 1.0625rem; }
 .links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
-@media (max-aspect-ratio: 1/1) {
-    .hero { --unit: min(100vw / 70, 100svh / 138); }
-    .intro { inset-block-start: calc(50% - var(--unit) * 13); grid-template-columns: 1fr; gap: 0.75rem; }
-    .intro h1 { font-size: clamp(1.35rem, 6.1vw, 3.2rem); }
-    .install { justify-content: end; padding-top: 44svh; }
-    html:not(.scene) .install { padding-top: 5rem; }
+@media (prefers-reduced-motion: no-preference) {
+    .js .path { height: 280svh; border-radius: 4rem 4rem 0 0; }
+    .js .path-view { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; padding-bottom: 0; overflow: clip; border-radius: inherit; }
+    .js .strip { width: max-content; grid-template-columns: repeat(5, clamp(15rem, min(25vw, 52svh), 32rem)); gap: clamp(1.5rem, 5vw, 6rem); transform: translateX(calc(var(--at, 0) * (100vw - 100%))); }
+    .js .strip li { transform: translateY(calc((1 - clamp(0, var(--at, 0) * 4.2 - var(--step), 1)) * 24svh)); }
+    .strip li { --step: -1; }
+    .strip li:nth-child(4) { --step: 0.6; }
+    .strip li:nth-child(5) { --step: 1.9; }
+    .js .agenda-stage { height: 250svh; }
+    .js .agenda-view { position: sticky; top: 0; height: 100svh; }
+    /* Começa colada na reserva de Marina e termina com a agenda na largura toda. */
+    .js .sheet {
+        --far: calc(1 - clamp(0, var(--at, 0) * 1.35, 1));
+        transform: translate(
+            calc(var(--far) * (50vw - var(--x) * var(--zoom) * 1vw)),
+            calc(var(--far) * (45svh - var(--y) * var(--tall) * var(--zoom) * 0.01vw))
+        ) scale(calc(1 + var(--far) * (var(--zoom) - 1)));
+    }
 }
 
-@media (width < 62rem) {
-    .booking::before { inset-block-start: 38%; background: linear-gradient(to top, rgb(58 5 18 / 0.96) 68%, transparent); }
-    .console form { grid-template-columns: 1fr; gap: 0.75rem; }
-    .console .hours { grid-row: auto; }
-    .console form > .button { justify-self: stretch; }
-    .times { display: grid; grid-template-columns: repeat(5, 1fr); }
-    .chip > span { padding: 0 0.75rem; }
-    .times .chip > span { padding: 0; }
-    .agenda ul { grid-template-columns: repeat(2, 1fr); }
+@media (max-aspect-ratio: 1/1) {
+    .hero { --unit: min(100vw / 44, 100lvh / 88); }
+    .intro { inset: calc(50lvh - var(--unit) * 14.4) calc(50% - var(--unit) * 20) auto; grid-template-columns: 1fr; gap: 0.75rem; }
+    .intro h1 { font-size: calc(var(--unit) * 2.72); }
+    .pitch { grid-area: auto; line-height: 1.32; }
+    .intro .button { min-height: 3.25rem; padding-inline: 1.5rem; font-size: 1.125rem; }
+    .install { justify-content: end; padding-top: 40svh; }
+    html:not(.scene) .install { padding-top: var(--bar); }
+}
+
+@media (width < 80rem) {
+    .console form { grid-template-columns: 1fr; gap: 0.9rem; }
+    .choices { grid-template-columns: auto 1fr; gap: 0.9rem 2rem; align-items: center; }
+    .reserve { display: flex; align-items: baseline; justify-content: center; align-content: center; min-height: 3.75rem; padding: 0.9rem; border-radius: 99rem; }
+    .reserve span { font-size: 1.75rem; }
+    .times .chip > span { min-height: 3.75rem; }
 }
 
 @media (width < 48rem) {
     body { line-height: 1.32; }
-    legend { padding-bottom: 0.25rem; font-size: 1rem; }
-    .chips { gap: 0.375rem; }
-    .chip > span { font-size: 0.9375rem; }
-    .chips { display: grid; grid-auto-flow: column; }
-    .chips .chip > span { padding: 0 0.4rem; }
-    .proof { grid-template-columns: 1fr; padding-block: 4rem; }
-    .proof > div { padding-bottom: 0; }
-    video { order: 1; width: min(100%, 24rem); margin-inline: auto; }
-    .agenda { padding-block: 4rem; }
-    .agenda ul { grid-template-columns: 1fr; gap: 1rem; }
-    .booking-title p { font-size: 1rem; }
     h2 { font-size: min(9vw, 3rem); }
+    legend { padding-bottom: 0.25rem; font-size: 1rem; }
+    .bar { padding-inline: 0.75rem; }
+    .choices { grid-template-columns: 1fr; gap: 0.6rem; }
+    .chips { display: grid; grid-auto-flow: column; gap: 0.375rem; }
+    .chip > span { min-height: 2.75rem; padding: 0 0.4rem; font-size: 0.9375rem; }
+    .times { gap: 0.375rem; }
+    .times .chip > span { min-height: 3rem; border-radius: 1rem; font-size: 1.0625rem; }
+    .chip input:disabled + span { font-size: 0.9375rem; }
+    .times small { font-size: 0.8125rem; }
+    .reserve span { font-size: 1.375rem; }
+    .reserve { min-height: 3.5rem; font-size: 1.1875rem; }
+    .notice { padding: 0.75rem 1rem; font-size: 1.0625rem; }
+    .booking-title p, .choices > p:not(.notice), .result p:not(.lead) { font-size: 1rem; }
     .button { padding-inline: 1.25rem; font-size: 1.0625rem; }
+    .path-view { padding-bottom: 3rem; }
+    .strip { grid-template-columns: repeat(2, 1fr); }
+    .phone { border-width: 0.45rem; border-radius: 1.6rem; }
+    .proof { grid-template-columns: 1fr; padding-block: var(--bar) 4rem; }
+    .player { order: 1; justify-self: center; }
+    video { height: auto; width: min(100% - 1.2rem, 22rem); margin-inline: auto; }
+    .sheet { --x: 78.5; --y: 49.8; --tall: 177.87; --zoom: 2.2; }
+    .mark { left: 57.8%; top: 45.3%; width: 41.5%; height: 9%; border-radius: 1.4vw; }
+    .agenda ul { grid-template-columns: 1fr; }
     .links { gap: 0 1.25rem; font-size: 1rem; }
     pre { padding-inline: 1rem; font-size: 0.8125rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+@media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+    .js .path { border-radius: 2rem 2rem 0 0; }
+    .js .strip { grid-template-columns: repeat(5, min(68vw, 40svh)); gap: 1.5rem; }
+    .js .agenda-view { height: min(100svh, 177.8vw); }
+}
+
+/* Sem espaço na vertical, como no celular deitado, nada fica preso. */
+@media (height < 36rem) {
+    .booking { height: auto; }
+    .booking-view { position: relative; height: auto; min-height: 100svh; }
+}
+
+@media (width < 22.5rem) {
+    .chips .chip > span { padding: 0 0.25rem; font-size: 0.8125rem; }
+    .times .chip > span { font-size: 0.9375rem; }
+    .chip input:disabled + span { font-size: 0.8125rem; }
+    .times small { font-size: 0.75rem; }
+    .intro { gap: 0.5rem; font-size: 1rem; }
+    .bar a { padding-inline: 0.9rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .minutes { height: 170svh; }
     *, .stage { transition: none; }
-    /* A câmera troca de vista de uma vez, então o texto tem fundo próprio em vez de sumir na passagem. */
-    .pinned { background: linear-gradient(to bottom, rgb(58 5 18 / 0.92) 25%, transparent 55%); }
-    .proof, .agenda { background: var(--lacquer-deep); }
+    .minutes, .booking { height: 170svh; }
 }
 
-@media (width < 22.5rem) {
-    .chip > span { font-size: 0.8125rem; }
-    .chips .chip > span { padding: 0 0.25rem; }
-    .intro { gap: 0.5rem; font-size: 1rem; }
-    .intro .actions { margin-top: 0.75rem; }
-}
+/* Sem WebGL, as fotos da própria cena ficam no lugar dela e se dissolvem no fundo. */
+html:not(.scene) :is(.minutes, .booking) { height: auto; }
+html:not(.scene) :is(.pinned, .booking-view) { position: relative; isolation: isolate; height: 100svh; min-height: 44rem; }
+html:not(.scene) :is(.pinned, .booking-view)::before { content: ''; z-index: -1; position: absolute; inset: 0; background: url('assets/scene-minutes.webp') 60% 60% / cover; mask: linear-gradient(to bottom, transparent 4%, #000 34%, #000 78%, transparent); }
+html:not(.scene) .booking-view::before { background-image: url('assets/scene-booked.webp'); background-position: 50% 45%; }
+html:not(.scene) .booking[data-stage='choosing'] .booking-view::before { background-image: none; }
+html:not(.scene) :is(.booking[data-stage='refused'], html:not(.js) .booking) .booking-view::before { background-image: url('assets/scene-refused.webp'); }
+html:not(.scene) .booking[data-stage='settled'] .booking-view::before { background-image: url('assets/scene-settled.webp'); }
+html:not(.scene) .booking[data-stage='refused'] { background: var(--rival-deep); }
+html:not(.scene) .proof { background: var(--rival-deep); }
