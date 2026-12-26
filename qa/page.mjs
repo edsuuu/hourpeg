@@ -88,16 +88,16 @@ const CASES = {
     async motion(open) {
         const page = await open(DESKTOP, undefined, true);
         for (let frame = 1; frame <= 7; frame++) {
-            await page.clock.runFor(320);
+            for (let step = 0; step < 4; step++) await page.clock.fastForward(80);
             await shoot(page, `motion-in-${frame}`);
         }
         await page.evaluate(() => scrollTo({ top: document.querySelector('.booking').offsetTop, behavior: 'instant' }));
-        await page.clock.runFor(4000);
+        for (let step = 0; step < 12; step++) await page.clock.fastForward(300);
         await page.evaluate(() => document.querySelector('.console form').requestSubmit());
-        await page.clock.runFor(1500);
+        for (let step = 0; step < 6; step++) await page.clock.fastForward(300);
         await page.evaluate(() => document.querySelector('[data-rival]').click());
         for (let frame = 1; frame <= 6; frame++) {
-            await page.clock.runFor(200);
+            for (let step = 0; step < 4; step++) await page.clock.fastForward(50);
             await shoot(page, `motion-hit-${frame}`);
         }
     },
@@ -108,6 +108,15 @@ const CASES = {
             await page.addStyleTag({ content: 'main { visibility: hidden; }' });
             await still(page);
             await page.screenshot({ path: join(out, `scene-${name}.png`), timeout: 120000 });
+            if (name === 'phone') continue;
+            const { offsetTop, offsetHeight } = await page.evaluate(() => { const { offsetTop, offsetHeight } = document.querySelector('.minutes'); return { offsetTop, offsetHeight }; });
+            await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), offsetTop + offsetHeight - viewport.height);
+            await still(page);
+            await page.screenshot({ path: join(out, 'scene-minutes.png'), timeout: 120000 });
+            await toBooking(page);
+            await page.evaluate(() => { document.querySelector('.console form').requestSubmit(); document.querySelector('[data-rival]').click(); });
+            await still(page);
+            await page.screenshot({ path: join(out, 'scene-refused.png'), timeout: 120000 });
         }
     },
 };
@@ -124,7 +133,7 @@ async function still(page) {
     await page.waitForTimeout(500);
 }
 
-const shoot = (page, name) => page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 85 });
+const shoot = (page, name) => page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 88, timeout: 90000 });
 
 let failures = 0;
 for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(CASES)) {

@@ -50,7 +50,7 @@ html:not(.js) .js-only, .js .no-js-only { display: none; }
 .ready .stage { opacity: 1; }
 main { position: relative; }
 .picking { cursor: pointer; }
-.ready :is(.intro, .pinned, .booking, .agenda ul, .install) { opacity: var(--near, 1); }
+.ready :is(.intro, .pinned, .booking, .proof > div, .agenda h2, .agenda ul, .install) { opacity: var(--near, 1); }
 
 .button {
     display: inline-flex;
@@ -98,12 +98,16 @@ html:not(.scene) .still { display: block; }
 .pinned { position: sticky; top: 0; height: 100svh; padding: clamp(2rem, 7svh, 5rem) var(--edge); }
 .pinned h2 { max-width: 9.5em; }
 .pinned p { margin-top: 1.25rem; max-width: 26em; }
+
+/* Sem WebGL, as fotos da própria cena ficam no lugar dela. */
 html:not(.scene) .minutes { height: auto; }
-html:not(.scene) .pinned { position: static; height: auto; padding-block: 5rem; }
+html:not(.scene) .pinned { position: static; background: url('assets/scene-minutes.webp') 60% 100% / cover; }
+html:not(.js) .booking { background: url('assets/scene-refused.webp') 50% 40% / cover; }
 
 .booking { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: clamp(2rem, 6svh, 4rem) var(--edge) clamp(1.25rem, 4svh, 2.5rem); }
 .booking::before { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(to top, rgb(58 5 18 / 0.94) 35%, transparent); pointer-events: none; }
-.booking > * { position: relative; }
+.booking::after { content: ''; position: absolute; inset: 0 0 62%; background: linear-gradient(to bottom, rgb(58 5 18 / 0.7) 20%, transparent); pointer-events: none; }
+.booking > * { position: relative; z-index: 1; }
 .booking-title { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.5rem 2rem; }
 .booking-title p { max-width: 20em; }
 .console form { display: grid; grid-template-columns: auto auto 1fr; gap: 1.25rem clamp(1.5rem, 3vw, 3.5rem); align-items: end; }
@@ -140,6 +144,7 @@ legend { padding: 0 0 0.5rem; font-weight: 600; }
 .proof { min-height: 100svh; display: grid; grid-template-columns: auto 1fr; gap: 2rem clamp(2.5rem, 8vw, 10rem); align-items: center; padding: 6rem var(--edge); }
 video { display: block; width: min(38vw, 84svh * 9 / 16, 34rem); height: auto; aspect-ratio: 9 / 16; border-radius: 1.75rem; background: #071226; box-shadow: 0 3rem 6rem rgb(30 0 8 / 0.6), 0 0.5rem 1.25rem rgb(30 0 8 / 0.45); }
 .proof p { margin-top: 1.5rem; }
+.proof a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
 .agenda { padding: 6rem var(--edge) 8rem; }
 .agenda img { display: block; width: 100%; height: auto; margin-top: clamp(1.5rem, 4vw, 3.5rem); border-radius: clamp(0.75rem, 1.4vw, 1.5rem); box-shadow: 0 3rem 7rem rgb(30 0 8 / 0.6), 0 0.5rem 1.25rem rgb(30 0 8 / 0.45); }
@@ -153,7 +158,7 @@ pre { max-width: 100%; padding: clamp(1.25rem, 2.4vw, 2.25rem); border-radius: 1
 
 @media (max-aspect-ratio: 1/1) {
     .hero { --unit: min(100vw / 70, 100svh / 138); }
-    .intro { inset-block-start: calc(50% - var(--unit) * 14); grid-template-columns: 1fr; gap: 0.75rem; }
+    .intro { inset-block-start: calc(50% - var(--unit) * 13); grid-template-columns: 1fr; gap: 0.75rem; }
     .intro h1 { font-size: clamp(1.35rem, 6.1vw, 3.2rem); }
     .install { justify-content: end; padding-top: 44svh; }
     html:not(.scene) .install { padding-top: 5rem; }
@@ -181,10 +186,18 @@ pre { max-width: 100%; padding: clamp(1.25rem, 2.4vw, 2.25rem); border-radius: 1
     .agenda { padding-block: 4rem; }
     .agenda ul { grid-template-columns: 1fr; gap: 1rem; }
     .booking-title p { font-size: 1rem; }
+    h2 { font-size: min(9vw, 3rem); }
+    .button { padding-inline: 1.25rem; font-size: 1.0625rem; }
+    .links { gap: 0 1.25rem; font-size: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     .minutes { height: 170svh; }
     *, .stage { transition: none; }
+}
+
+@media (width < 22.5rem) {
+    .chip > span { font-size: 0.8125rem; }
+    .chips .chip > span { padding: 0 0.25rem; }
 }

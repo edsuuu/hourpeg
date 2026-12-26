@@ -3,12 +3,12 @@ import * as THREE from './assets/three.module.min.js';
 import { DAY, OPENS, booking, choose, freeTimes, minutes, reserve } from './booking.js';
 import { GLYPHS } from './glyphs.js';
 
-const COLORS = { panel: 0x760d26, wall: 0x560a1b, closed: 0x3d0512, blush: 0xffd3d0, mine: 0xff7a12, rival: 0x86c8f2, ink: 0x3a0512, steel: 0xd9d6d6 };
+const COLORS = { panel: 0x760d26, wall: 0x560a1b, closed: 0x3d0512, blush: 0xffc9c4, mine: 0xff7a12, rival: 0x86c8f2, ink: 0x3a0512, steel: 0xd9d6d6 };
 const CAP = { width: 2.3, height: 1.25 };
 const PIN = { radius: 0.21, length: 1.7 };
 const LAYOUTS = {
-    wide: { board: [-74, -64, 74, 42], word: [['hourpeg', 13]], size: [112, 'hourpeg'], holes: [-72, 6, 72, 36], tracks: [-20.5, -29.5] },
-    tall: { board: [-74, -112, 74, 92], word: [['hour', 41], ['peg', 18]], size: [63, 'hour'], holes: [-72, 9, 72, 69], tracks: [-51, -60.5] },
+    wide: { board: [-74, -64, 74, 42], word: [['hourpeg', 13]], size: [112, 'hourpeg'], holes: [-72, 6, 72, 36], tracks: [-19, -30] },
+    tall: { board: [-74, -112, 74, 92], word: [['hour', 43], ['peg', 20]], size: [63, 'hour'], holes: [-72, 12, 72, 72], tracks: [-49, -60] },
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canvas = document.querySelector('.stage');
@@ -33,7 +33,7 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
                 blockers += blocks;
                 depths += depth * blocks;
             }
-            float pool = mix( 0.16, 1.0, 1.0 - smoothstep( 0.05, 0.42, distance( coord.xy, vec2( 0.47, 0.53 ) ) ) );
+            float pool = mix( 0.12, 1.0, 1.0 - smoothstep( 0.04, 0.4, distance( coord.xy, vec2( 0.47, 0.53 ) ) ) );
             if ( blockers < 0.5 ) return pool;
             float radius = clamp( ( coord.z - depths / blockers ) * spread, 1.2 / mapSize.x, reach );
             float light = 0.0;
@@ -46,7 +46,10 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
         float getShadow(`)
     .replace('shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );', 'shadow = softShadow( shadowMap, shadowMapSize, shadowRadius, shadowCoord.xyz );')
     // Fora do quadro da luz fica a penumbra, não o sol.
-    .replace('if ( frustumTest ) {', 'if ( ! frustumTest ) shadow = 0.16;\nif ( frustumTest ) {');
+    .replace('if ( frustumTest ) {', 'if ( ! frustumTest ) shadow = 0.12;\nif ( frustumTest ) {');
+
+// As caixas de luz são para o reflexo; na luz difusa elas deixariam a sala clara e as sombras sem peso.
+THREE.ShaderChunk.lights_fragment_maps += '\n#if defined( RE_IndirectDiffuse ) && defined( USE_ENVMAP )\niblIrradiance *= 0.34;\n#endif\n';
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 // Sem placa de vídeo, quem desenha é o processador: a cena pede menos dele.
@@ -59,7 +62,7 @@ renderer.setClearColor(COLORS.wall);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(26, 1, 1, 1600);
-const key = new THREE.DirectionalLight(0xffeadb, 4.4);
+const key = new THREE.DirectionalLight(0xffe6d6, 5);
 const LIGHT = new THREE.Vector3(-0.62, 0.6, 0.72).normalize();
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
@@ -96,7 +99,7 @@ function studio() {
 const reflections = studio();
 
 const lacquer = (color, options = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.045, ...options });
-const REFLECTS = { panel: 0.3, hole: 0.4, wall: 0.3, closed: 0.3, steel: 1.1, print: 0.4, ink: 0.4 };
+const REFLECTS = { panel: 0.3, hole: 0.4, wall: 0.3, closed: 0.3, steel: 1.1, print: 0.4, ink: 0.1 };
 const materials = Object.fromEntries(Object.entries({
     panel: new THREE.MeshPhysicalMaterial({ color: COLORS.panel, roughness: 0.6, specularIntensity: 0.35, clearcoat: 0.18, clearcoatRoughness: 0.24 }),
     wall: new THREE.MeshStandardMaterial({ color: COLORS.wall, roughness: 0.95 }),
@@ -105,7 +108,7 @@ const materials = Object.fromEntries(Object.entries({
     mine: lacquer(COLORS.mine),
     rival: lacquer(COLORS.rival),
     print: new THREE.MeshStandardMaterial({ color: COLORS.blush, roughness: 0.7 }),
-    ink: new THREE.MeshStandardMaterial({ color: COLORS.ink, roughness: 0.6 }),
+    ink: new THREE.MeshStandardMaterial({ color: COLORS.ink, roughness: 0.85 }),
     steel: new THREE.MeshStandardMaterial({ color: COLORS.steel, roughness: 0.24, metalness: 1 }),
     hole: new THREE.MeshPhysicalMaterial({ color: COLORS.panel, roughness: 0.5, clearcoat: 0.5, clearcoatRoughness: 0.2, vertexColors: true, side: THREE.DoubleSide }),
 }).map(([name, material]) => [name, Object.assign(material, { envMap: reflections, envMapIntensity: REFLECTS[name] ?? 0.9 })]));
@@ -326,11 +329,11 @@ function build(name) {
     for (let hour = 8; hour < 18; hour++) {
         const text = String(hour).padStart(2, '0');
         for (const y of layout.tracks) {
-            const label = print(text, 1.9, materials.print);
+            const label = print(text, 1.8, materials.print);
             const x = (hour - 8) * 12 - 60;
-            label.position.set(x + 0.55, y + 2.35, 0.02);
-            const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 3), materials.print);
-            mark.position.set(x, y + 2.75, 0.02);
+            label.position.set(x + 0.55, y + 3.3, 0.02);
+            const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 3.6), materials.print);
+            mark.position.set(x, y + 3.3, 0.02);
             mark.receiveShadow = true;
             group.add(label, mark);
         }
@@ -367,7 +370,10 @@ function seatWord(progress) {
     });
     world.word.shade.opacity = 0.62 * clamp((time - 0.9) / 0.5, 0, 1);
     world.pegs.forEach((peg, index) => {
-        if (peg !== world.shown) lift(peg, drop(1 + index * 0.08, 0.36, 26));
+        if (peg === world.shown) return;
+        const start = 1 + index * 0.08;
+        peg.visible = time >= start;
+        lift(peg, drop(start, 0.36, 40));
     });
 }
 
@@ -446,23 +452,25 @@ document.addEventListener('booking', syncBooking);
 const SHOTS = {
     wide: {
         hero: { at: [0, -3.5, 0], width: 114, height: 70, pitch: 20, yaw: 0, shift: [0, 0], blur: 0.25, dim: 1 },
-        minutes: { at: [-43.5, -20, 2], width: 40, pitch: 52, yaw: -24, shift: [0.2, 0.22], blur: 1, dim: 1 },
-        minutesIn: { at: [-43.5, -20, 1], width: 31, pitch: 47, yaw: -14, shift: [0.17, 0.2], blur: 1, dim: 1 },
-        booking: { at: [0, -20, 1], width: 48, pitch: 50, yaw: 9, shift: [0.04, -0.04], blur: 0.9, dim: 1, follows: true },
+        minutes: { at: [-43.5, -19, 2], width: 40, pitch: 52, yaw: -24, shift: [0.2, 0.22], blur: 1, dim: 1 },
+        minutesIn: { at: [-43.5, -19, 1], width: 31, pitch: 47, yaw: -14, shift: [0.17, 0.2], blur: 1, dim: 1 },
+        booking: { at: [0, -19, 1], width: 48, pitch: 50, yaw: 9, shift: [0.04, -0.04], blur: 0.9, dim: 1, follows: true },
         proof: { at: [16, -20.5, 0], width: 44, pitch: 24, yaw: 16, shift: [0.1, 0.4], blur: 1.4, dim: 0.62 },
         agenda: { at: [42, -20.5, 0], width: 44, pitch: 24, yaw: 8, shift: [0, 0.4], blur: 1.4, dim: 0.62 },
         agendaOut: { at: [40, -49, 0], width: 40, pitch: 24, yaw: 0, shift: [0, 0], blur: 1, dim: 0.7 },
         install: { at: [0, -10, 0], width: 280, pitch: 34, yaw: -34, shift: [0.265, 0], blur: 0, dim: 1 },
+        installOut: { at: [0, -10, 0], width: 280, pitch: 34, yaw: -34, shift: [0.265, 0], blur: 0, dim: 1 },
     },
     tall: {
         hero: { at: [0, -4, 0], width: 70, height: 138, pitch: 14, yaw: 0, shift: [0, 0], blur: 0.2, dim: 1 },
-        minutes: { at: [-43.5, -51, 2], width: 19, pitch: 54, yaw: -30, shift: [0.04, 0.17], blur: 1, dim: 1 },
-        minutesIn: { at: [-43.5, -51, 1], width: 15, pitch: 48, yaw: -18, shift: [0, 0.15], blur: 1, dim: 1 },
-        booking: { at: [0, -51, 1], width: 18, pitch: 50, yaw: 12, shift: [0, -0.13], blur: 0.9, dim: 1, follows: true },
-        proof: { at: [16, -51, 0], width: 17, pitch: 24, yaw: 16, shift: [0, 0.42], blur: 1.4, dim: 0.62 },
-        agenda: { at: [40, -51, 0], width: 17, pitch: 24, yaw: 8, shift: [0, 0.42], blur: 1.4, dim: 0.62 },
+        minutes: { at: [-43.5, -49, 2], width: 19, pitch: 54, yaw: -30, shift: [0.04, 0.17], blur: 1, dim: 1 },
+        minutesIn: { at: [-43.5, -49, 1], width: 15, pitch: 48, yaw: -18, shift: [0, 0.15], blur: 1, dim: 1 },
+        booking: { at: [0, -49, 1], width: 18, pitch: 50, yaw: 12, shift: [0, -0.1], blur: 0.9, dim: 1, follows: true },
+        proof: { at: [16, -49, 0], width: 17, pitch: 24, yaw: 16, shift: [0, 0.42], blur: 1.4, dim: 0.62 },
+        agenda: { at: [40, -49, 0], width: 17, pitch: 24, yaw: 8, shift: [0, 0.42], blur: 1.4, dim: 0.62 },
         agendaOut: { at: [40, -88, 0], width: 17, pitch: 24, yaw: 0, shift: [0, 0], blur: 1, dim: 0.7 },
-        install: { at: [0, -10, 0], width: 215, pitch: 34, yaw: -34, shift: [0, -0.33], blur: 0, dim: 1 },
+        install: { at: [0, -10, 0], width: 235, pitch: 34, yaw: -34, shift: [0, -0.3], blur: 0, dim: 1 },
+        installOut: { at: [0, -10, 0], width: 235, pitch: 34, yaw: -34, shift: [0, -0.3], blur: 0, dim: 1 },
     },
 };
 const names = sections.flatMap(({ dataset }) => dataset.shot.split(' '));
@@ -479,6 +487,8 @@ function measure() {
 
         return section.dataset.shot.split(' ').map((_, index) => Math.min(top + index * Math.max(section.offsetHeight - innerHeight, 1), last));
     });
+    // No celular o texto da instalação é mais alto que a tela: o painel sobe junto com ele.
+    SHOTS.tall.installOut.shift[1] = SHOTS.tall.install.shift[1] - Math.max(sections.at(-1).offsetHeight / innerHeight - 1, 0);
 }
 
 function goal() {
@@ -527,7 +537,7 @@ function aim() {
     const scrub = clamp(progress - names.indexOf('minutes'), -1, 1);
     const away = scrub < 0 ? 7 - scrub * 60 : 7 * (1 - smooth(clamp(scrub / 0.72, 0, 1)));
     pose(world.shown, away);
-    world.shown.visible = away < 50;
+    world.shown.visible = away < 26;
     world.mine.visible = progress > BOOKING - 0.85 || booking.stage !== 'choosing';
     if (booking.stage === 'choosing' && tweens.size === 0) pose(world.mine, HOVER + Math.max(BOOKING - progress, 0) * 34 + Math.max(progress - BOOKING - 1, 0) * 90);
 }
@@ -553,7 +563,7 @@ const lens = new THREE.ShaderMaterial({
         varying vec2 at;
         uniform sampler2D image; uniform sampler2D depths; uniform vec2 size; uniform float focus; uniform float near; uniform float far; uniform float blur; uniform float dim;
         float away( vec2 uv ) { float z = texture2D( depths, uv ).x; return near * far / ( far - z * ( far - near ) ); }
-        float circle( float distance ) { return min( abs( distance - focus ) / distance * blur * size.y * 0.05, size.y * 0.013 ); }
+        float circle( float distance ) { return clamp( abs( distance - focus ) / distance * blur * size.y * 0.05 - size.y * 0.0016, 0.0, size.y * 0.013 ); }
         void main() {
             float here = away( at );
             float own = circle( here );
@@ -638,10 +648,10 @@ function tick(now) {
     const spots = spot(booking);
     let moves = tweens.size > 0;
     const near = (value, wanted, speed) => {
-        if (reduced || Math.abs(wanted - value) < 0.0006) return wanted;
+        if (reduced || Math.abs(wanted - value) < (isSoftware ? 0.004 : 0.0006)) return wanted;
         moves = true;
 
-        return wanted + (value - wanted) * Math.exp(-delta * speed);
+        return wanted + (value - wanted) * Math.exp(-delta * speed * (isSoftware ? 2.5 : 1));
     };
     progress = near(progress, goal(), 6);
     pointer.atX = near(pointer.atX, pointer.x, 4);
