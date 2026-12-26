@@ -528,7 +528,7 @@ const MOVES = {
 document.addEventListener('booking', syncBooking);
 
 /* Onde a câmera para em cada seção. A largura é a do quadro, em furos; shift tira o assunto do centro. */
-const install = { wide: { at: [4, -9, 0], width: 220, pitch: 32, yaw: -32, shift: [0.29, 0], blur: 0, dim: 1, tint: 0 }, tall: { at: [4, 0, 0], width: 76, pitch: 42, yaw: -20, shift: [0, -0.25], blur: 0.3, dim: 1, tint: 0 } };
+const install = { wide: { at: [4, -9, 0], width: 220, pitch: 32, yaw: -32, shift: [0.29, 0], blur: 0, dim: 1, tint: 0 }, tall: { at: [2, -24, 0], width: 46, pitch: 42, yaw: -14, shift: [0, -0.3], blur: 0.3, dim: 1, tint: 0 } };
 // A vista da reserva muda a cada passo, então é um objeto só, que anda até o passo da vez.
 const moment = { at: [0, 0, 1], width: 48, pitch: 50, yaw: 9, shift: [0.04, -0.04], blur: 0.9, dim: 1, tint: 0, follows: true };
 const MOMENTS = {

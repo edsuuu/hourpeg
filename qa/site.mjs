@@ -61,13 +61,15 @@ function serve(request, response) {
 
 /** A cena desenha enquanto algo se mexe: espera ela carregar e parar, e as animações do texto também. */
 async function rest(page) {
+    const twoFrames = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await twoFrames();
     await page.waitForFunction(() => {
         const { classList } = document.documentElement;
 
         return !classList.contains('scene') || (classList.contains('ready') && !document.querySelector('.stage').hasAttribute('data-moving'));
     }, null, { timeout: 90_000, polling: 100 });
     await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await twoFrames();
 }
 
 async function scrollTo(page, top) {
@@ -174,6 +176,7 @@ async function measureContrast(page) {
         const found = [];
         const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
         const range = document.createRange();
+        const menu = document.querySelector('.bar div').getBoundingClientRect();
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
             const element = node.parentElement;
             if (!node.textContent.trim() || !element.checkVisibility() || element.closest('.sr-only, [hidden], video')) continue;
@@ -184,7 +187,9 @@ async function measureContrast(page) {
             range.selectNodeContents(node);
             for (const { x, y, width, height } of range.getClientRects()) {
                 const isUncovered = [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5]].every(([dx, dy]) => (element.closest('.chip') ?? element).contains(document.elementFromPoint(x + width * dx, y + height * dy)));
-                if (x >= 0 && y >= 0 && x + width <= innerWidth && y + height <= innerHeight && isUncovered) found.push({ text: node.textContent.trim().slice(0, 40), color, size: parseFloat(fontSize), x, y, width, height });
+                // O menu fixo passa por cima do texto que rola: a parte coberta não conta.
+                const isUnderMenu = !element.closest('.bar') && x < menu.right && x + width > menu.left && y < menu.bottom && y + height > menu.top;
+                if (!isUnderMenu && x >= 0 && y >= 0 && x + width <= innerWidth && y + height <= innerHeight && isUncovered) found.push({ text: node.textContent.trim().slice(0, 40), color, size: parseFloat(fontSize), x, y, width, height });
             }
         }
         document.documentElement.classList.add('measuring');
