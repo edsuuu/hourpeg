@@ -2,7 +2,9 @@
 
 A rodada mais nova é a quarta, em 25/12/2026, da 1h38 às 2h05, no commit `24ce042`, em dois clones limpos, com as telas novas. Ela vem primeiro. As outras são de 24/12, menos as correções da revisão das telas e as dos defeitos 11 a 14, feitas em 25/12.
 
-**Resultado:** nenhum dos 41 critérios regrediu. Em 13 deles (1, 2, 8, 9, 10, 13, 14, 15, 25, 32, 35, 39 e 41) uma parte não foi testada, e a tabela diz qual. A quarta rodada confirmou no produto a correção dos defeitos 0 a 10 e achou quatro novos (11 a 14). O dev corrigiu os quatro depois dela, com os comandos em "Correções dos defeitos 11 a 14"; falta outra pessoa repetir a jornada.
+**Resultado:** nenhum dos 41 critérios regrediu. Em 12 deles (1, 2, 8, 9, 10, 13, 14, 15, 25, 32, 35 e 39) uma parte não foi testada, e a tabela diz qual. A quarta rodada confirmou no produto a correção dos defeitos 0 a 10 e achou quatro novos (11 a 14). O dev corrigiu os quatro depois dela, com os comandos em "Correções dos defeitos 11 a 14"; falta outra pessoa repetir a jornada.
+
+**Depois das rodadas:** o CI passou na `main` ([51908486579](https://github.com/edsuuu/hourpeg/actions/runs/51908486579)), com 233 testes em SQLite e em MySQL e com `qa/screens.mjs`, `qa/keyboard.mjs` e `qa/site.mjs` em Chromium, Firefox e WebKit. A página foi publicada ([51896677260](https://github.com/edsuuu/hourpeg/actions/runs/51896677260)) e responde 200. O "não testado" de cada rodada abaixo vale para a data dela.
 
 Os nomes de comando, teste, roteiro e imagem são os de hoje, em inglês. As saídas coladas são as de cada rodada. Fora a da troca do nome, todas são anteriores a `hourpeg`: os commits citados são do repositório anterior. Doze imagens da jornada à mão, que mostravam nomes antigos, saíram do repositório.
 
@@ -586,7 +588,7 @@ A coluna de evidência junta as quatro rodadas. A quarta repetiu, nas telas nova
 | 38 | passou | `ProductNameTest`. Navegador com `APP_NAME=Horamarca`: título, topo e rodapé | |
 | 39 | passou | README seguido do zero até "Horário reservado", em 375 px. `README.en.md` existe | uma pessoa de fora seguindo o README |
 | 40 | passou | `git grep` e texto dos vídeos sem caminho, usuário ou e-mail pessoal; mensagens de commit limpas | |
-| 41 | passou | Arquivos presentes, `qa/site.mjs` sem falha nas duas rodadas, prints e vídeos do produto | CI e publicação da página, que nunca rodaram |
+| 41 | passou | Arquivos presentes, `qa/site.mjs` sem falha nas duas rodadas, prints e vídeos do produto. CI ([51908486579](https://github.com/edsuuu/hourpeg/actions/runs/51908486579)) e publicação da página ([51896677260](https://github.com/edsuuu/hourpeg/actions/runs/51896677260)) | |
 
 Sobre o critério 40: o repositório `hourpeg` começa num commit novo, sem o histórico em que as rodadas foram feitas.
 
@@ -596,7 +598,6 @@ Sobre o critério 40: o repositório `hourpeg` começa num commit novo, sem o hi
 - S3, SMTP e Google de verdade.
 - Servidor web e proxy de produção. Foi usado `php artisan serve`.
 - Safari de verdade, celular físico, leitor de tela e Windows. WebKit e Firefox do Playwright abrem as 120 telas.
-- CI e publicação de `site/`, que dependem do repositório no GitHub.
 
 ## Defeitos para o dev
 
