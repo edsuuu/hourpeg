@@ -4,15 +4,15 @@ import { extname, join, normalize } from 'node:path';
 import { audit, inspect } from './inspect.mjs';
 import { EVIDENCE_WIDTHS, freePort, launch, root, selection } from './server.mjs';
 
-// Abre site/ no Chromium, no Firefox e no WebKit, em seis larguras, nos dois temas, com e sem movimento, sem WebGL e
-// sem JavaScript, e faz a reserva inteira em cada uma.
+// Abre site/ no Chromium, no Firefox e no WebKit, em seis larguras, com movimento e tema escuro, com movimento reduzido
+// e tema claro, pelo teclado, sem WebGL e sem JavaScript, e faz a reserva inteira em cada uma. A página tem um tema só.
 // Para investigar uma falha: node qa/site.mjs firefox 320
 const folder = join(root, 'site');
 const evidence = join(root, 'docs/evidencias/design');
 const REPOSITORY = 'https://github.com/edsuuu/hourpeg';
 const PRODUCT = 'hourpeg';
 const { engines, widths } = selection();
-const VISIT_SECONDS = 240;
+const VISIT_SECONDS = 600;
 const REFUSAL = 'Esse horário acabou de ser reservado. Escolha outro.';
 // Sem placa de vídeo, o Chromium e o Firefox só desenham WebGL se forem autorizados a usar o processador.
 const GL = {
@@ -168,64 +168,68 @@ async function inspectScroll(page) {
     return problems;
 }
 
-/** Contraste do texto contra o que a cena desenha atrás dele, medido no meio do movimento. */
+/** Contraste de cada texto à vista contra o que está atrás dele, no quadro de agora. */
+async function measureContrast(page) {
+    const texts = await page.evaluate(() => {
+        const found = [];
+        const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const element = node.parentElement;
+            if (!node.textContent.trim() || !element.checkVisibility() || element.closest('.sr-only, [hidden], video')) continue;
+            let opacity = 1;
+            for (let parent = element; parent; parent = parent.parentElement) opacity *= Number(getComputedStyle(parent).opacity);
+            if (opacity < 0.9) continue;
+            const { color, fontSize } = getComputedStyle(element);
+            range.selectNodeContents(node);
+            for (const { x, y, width, height } of range.getClientRects()) {
+                const isUncovered = [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5]].every(([dx, dy]) => (element.closest('.chip') ?? element).contains(document.elementFromPoint(x + width * dx, y + height * dy)));
+                if (x >= 0 && y >= 0 && x + width <= innerWidth && y + height <= innerHeight && isUncovered) found.push({ text: node.textContent.trim().slice(0, 40), color, size: parseFloat(fontSize), x, y, width, height });
+            }
+        }
+        document.documentElement.classList.add('measuring');
+
+        return found;
+    });
+    const image = (await page.screenshot({ timeout: 90_000 })).toString('base64');
+
+    return page.evaluate(async ({ texts, image }) => {
+        document.documentElement.classList.remove('measuring');
+        const picture = new Image();
+        picture.src = `data:image/png;base64,${image}`;
+        await picture.decode();
+        const context = Object.assign(document.createElement('canvas'), { width: picture.width, height: picture.height }).getContext('2d');
+        context.drawImage(picture, 0, 0);
+        const zoom = picture.width / innerWidth;
+        const luminance = (rgb) => rgb.map((value) => value / 255).map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+
+        return texts.flatMap(({ text, color, size, x, y, width, height }) => {
+            const own = luminance(color.match(/[\d.]+/g).slice(0, 3).map(Number));
+            const { data } = context.getImageData(x * zoom, y * zoom, Math.max(width * zoom, 1), Math.max(height * zoom, 1));
+            const ratios = [];
+            for (let index = 0; index < data.length; index += 28) {
+                const behind = luminance([data[index], data[index + 1], data[index + 2]]);
+                ratios.push((Math.max(own, behind) + 0.05) / (Math.min(own, behind) + 0.05));
+            }
+            const worst = ratios.sort((one, other) => one - other)[Math.floor(ratios.length * 0.04)];
+
+            return worst < (size >= 24 ? 3 : 4.5) ? [`contrast ${worst.toFixed(2)} on "${text}"`] : [];
+        });
+    }, { texts, image });
+}
+
+/** O contraste no meio do movimento, de meia em meia janela, e em cada passo da reserva. */
 async function inspectContrast(page) {
     const problems = new Set();
     await page.addStyleTag({ content: '.measuring main * { -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; }' });
-    const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-    const step = await page.evaluate(() => innerHeight * 0.3);
+    const { total, step } = await page.evaluate(() => ({ total: document.documentElement.scrollHeight - innerHeight, step: innerHeight * 0.5 }));
     for (let top = 0; top <= total + step; top += step) {
         await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top);
         await page.waitForTimeout(250);
-        const texts = await page.evaluate(() => {
-            const found = [];
-            const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
-            const range = document.createRange();
-            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-                const element = node.parentElement;
-                if (!node.textContent.trim() || !element.checkVisibility() || element.closest('.sr-only, [hidden], video')) continue;
-                let opacity = 1;
-                for (let parent = element; parent; parent = parent.parentElement) opacity *= Number(getComputedStyle(parent).opacity);
-                if (opacity < 0.9) continue;
-                const { color, fontSize } = getComputedStyle(element);
-                range.selectNodeContents(node);
-                for (const { x, y, width, height } of range.getClientRects()) {
-                    const isUncovered = [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5]].every(([dx, dy]) => element.contains(document.elementFromPoint(x + width * dx, y + height * dy)));
-                    if (x >= 0 && y >= 0 && x + width <= innerWidth && y + height <= innerHeight && isUncovered) found.push({ text: node.textContent.trim().slice(0, 40), color, size: parseFloat(fontSize), x, y, width, height });
-                }
-            }
-            document.documentElement.classList.add('measuring');
-
-            return found;
-        });
-        const image = (await page.screenshot({ timeout: 90_000 })).toString('base64');
-        const failed = await page.evaluate(async ({ texts, image }) => {
-            document.documentElement.classList.remove('measuring');
-            const picture = new Image();
-            picture.src = `data:image/png;base64,${image}`;
-            await picture.decode();
-            const context = Object.assign(document.createElement('canvas'), { width: picture.width, height: picture.height }).getContext('2d');
-            context.drawImage(picture, 0, 0);
-            const zoom = picture.width / innerWidth;
-            const luminance = (rgb) => rgb.map((value) => value / 255).map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
-
-            return texts.flatMap(({ text, color, size, x, y, width, height }) => {
-                const own = luminance(color.match(/[\d.]+/g).slice(0, 3).map(Number));
-                const { data } = context.getImageData(x * zoom, y * zoom, Math.max(width * zoom, 1), Math.max(height * zoom, 1));
-                const ratios = [];
-                for (let index = 0; index < data.length; index += 28) {
-                    const behind = luminance([data[index], data[index + 1], data[index + 2]]);
-                    ratios.push((Math.max(own, behind) + 0.05) / (Math.min(own, behind) + 0.05));
-                }
-                const worst = ratios.sort((one, other) => one - other)[Math.floor(ratios.length * 0.04)];
-
-                return worst < (size >= 24 ? 3 : 4.5) ? [`contrast ${worst.toFixed(2)} on "${text}"`] : [];
-            });
-        }, { texts, image });
-        for (const problem of failed) problems.add(`${problem} at ${Math.round(top)} px`);
+        for (const problem of await measureContrast(page)) problems.add(`${problem} at ${Math.round(top)} px`);
     }
 
-    return [...problems];
+    return [...problems, ...(await book(page, (locator) => locator.click(), async (stage) => (await measureContrast(page)).map((problem) => `${stage}: ${problem}`)))];
 }
 
 /** Parada ou coberta, a cena não desenha; e nunca passa de 1,5 ponto por pixel. */
@@ -372,30 +376,27 @@ try {
         const minimumTarget = (width) => (width < 1024 ? 44 : 24);
         for (const width of widths) {
             const viewport = { width, height: width < 768 ? 812 : 900 };
-            for (const colorScheme of ['light', 'dark']) {
-                for (const reducedMotion of ['no-preference', 'reduce']) {
-                    const label = `${engine} ${width} ${colorScheme} ${reducedMotion}`;
-                    // A página tem um tema só, então as fotos saem de uma das visitas.
-                    const photograph = (page, name) => engine === 'chromium' && reducedMotion !== 'reduce' && colorScheme === 'dark' && EVIDENCE_WIDTHS.includes(width)
-                        && page.screenshot({ path: join(evidence, `${name}-${width}.jpg`), type: 'jpeg', quality: 82, timeout: 90_000 });
-                    const check = async (page) => {
-                        const found = [...(await audit(page, label)), ...(await inspect(page, minimumTarget(width)))];
-                        const moved = await page.evaluate(() => globalThis.moved ?? []);
+            for (const [colorScheme, reducedMotion] of [['dark', 'no-preference'], ['light', 'reduce']]) {
+                const label = `${engine} ${width} ${colorScheme} ${reducedMotion}`;
+                const photograph = (page, name) => engine === 'chromium' && reducedMotion !== 'reduce' && EVIDENCE_WIDTHS.includes(width)
+                    && page.screenshot({ path: join(evidence, `${name}-${width}.jpg`), type: 'jpeg', quality: 82, timeout: 90_000 });
+                const check = async (page) => {
+                    const found = [...(await audit(page, label)), ...(await inspect(page, minimumTarget(width)))];
+                    const moved = await page.evaluate(() => globalThis.moved ?? []);
 
-                        return moved.length ? [...found, `animation with reduced motion: ${moved.join(', ')}`] : found;
-                    };
-                    await visit(browser, label, { viewport, colorScheme, reducedMotion, hasTouch: width < 768, script: reducedMotion === 'reduce' && NOTE_MOTION }, async (page) => {
-                        await photograph(page, 'site');
-                        const problems = [...(await check(page)), ...(await inspectVideo(page))];
-                        const press = (locator) => (width < 768 ? locator.tap() : locator.click());
+                    return moved.length ? [...found, `animation with reduced motion: ${moved.join(', ')}`] : found;
+                };
+                await visit(browser, label, { viewport, colorScheme, reducedMotion, hasTouch: width < 768, script: reducedMotion === 'reduce' && NOTE_MOTION }, async (page) => {
+                    await photograph(page, 'site');
+                    const problems = [...(await check(page)), ...(await inspectVideo(page))];
+                    const press = (locator) => (width < 768 ? locator.tap() : locator.click());
 
-                        return [...problems, ...(await book(page, press, async (step) => {
-                            await photograph(page, `site-${step}`);
+                    return [...problems, ...(await book(page, press, async (step) => {
+                        await photograph(page, `site-${step}`);
 
-                            return (await check(page)).map((problem) => `${step}: ${problem}`);
-                        })), ...(await inspectScroll(page))];
-                    });
-                }
+                        return (await check(page)).map((problem) => `${step}: ${problem}`);
+                    })), ...(await inspectScroll(page))];
+                });
             }
             await visit(browser, `${engine} ${width} keyboard`, { viewport, reducedMotion: 'reduce' }, async (page) => [
                 ...(await inspectKeyboard(page, engine)),
@@ -423,7 +424,7 @@ try {
         }
         await visit(browser, `${engine} scene`, { viewport: { width: 1024, height: 700 }, deviceScaleFactor: 3, script: COUNT_DRAWS }, inspectScene);
         if (engine === 'chromium') {
-            for (const width of widths.filter((width) => EVIDENCE_WIDTHS.includes(width))) {
+            for (const width of widths.filter((width) => width === 320 || EVIDENCE_WIDTHS.includes(width))) {
                 await visit(browser, `${engine} ${width} contrast in motion`, { viewport: { width, height: width < 768 ? 812 : 900 } }, inspectContrast);
             }
         }

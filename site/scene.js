@@ -569,6 +569,7 @@ const SHOTS = {
         installOut: { ...install.tall, shift: [...install.tall.shift] },
     },
 };
+for (const shots of Object.values(SHOTS)) shots.proofIn = { ...shots.proof, shift: [shots.proof.shift[0], shots.proof.shift[1] + 1] };
 const names = sections.flatMap(({ dataset }) => dataset.shot.split(' '));
 const BOOKING = names.indexOf('booking');
 // Daqui em diante as telas do produto cobrem a cena, e o que muda por baixo não aparece.
@@ -606,12 +607,13 @@ function aim() {
     const from = shots[names[index]];
     const to = shots[names[Math.min(index + 1, names.length - 1)]];
     // Até a lista da agenda sair da frente, o painel fica liso.
-    const part = smooth(index === AGENDA + 1 ? clamp((progress - index - 0.45) / 0.55, 0, 1) : progress - index);
+    // Os pinos da gravação sobem junto com o texto dela, na velocidade da rolagem.
+    const part = names[index] === 'proofIn' ? progress - index : smooth(index === AGENDA + 1 ? clamp((progress - index - 0.45) / 0.55, 0, 1) : progress - index);
     const mix = (read) => lerp(read(from), read(to), part);
     const target = new THREE.Vector3(mix(({ at, follows }) => (follows ? follow.x : at[0])), mix(({ at, follows }) => (follows ? follow.y : at[1])), mix(({ at }) => at[2]));
     // Em pé e largo, como no tablet, o quadro abre na mesma proporção.
     const wider = world.name === 'tall' ? Math.max(camera.aspect * 2.17, 1) : 1;
-    const width = mix((shot) => Math.max(shot.width * wider, (shot.height ?? 0) * camera.aspect));
+    const width = mix((shot) => (shot.height ? Math.max(shot.width, shot.height * camera.aspect) : shot.width * wider));
     const pitch = THREE.MathUtils.degToRad(mix((shot) => shot.pitch) + pointer.atY * 2.2);
     const yaw = THREE.MathUtils.degToRad(mix((shot) => shot.yaw) + pointer.atX * 3);
     const distance = width / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
@@ -664,9 +666,8 @@ function fadeTexts() {
     for (const section of sections) {
         const count = section.dataset.shot.split(' ').length;
         const away = Math.max(index - at, at - (index + count - 1), 0);
-        const isOverPegs = section.matches('.minutes, .booking');
         const isList = section.matches('.agenda') && at > index;
-        section.style.setProperty('--near', (reduced ? Number(away < (isOverPegs ? 0.15 : 0.5)) : clamp(isOverPegs ? 1.15 - away * 4.5 : isList ? 3.4 - away * 5 : 1.4 - away * 3, 0, 1)).toFixed(3));
+        section.style.setProperty('--near', (reduced ? Number(away < (section.matches('.minutes, .booking') ? 0.15 : 0.5)) : clamp(section.matches('.minutes, .booking, .install') ? 1.15 - away * 4.5 : isList ? 3.4 - away * 5 : 1.4 - away * 3, 0, 1)).toFixed(3));
         index += count;
     }
 }

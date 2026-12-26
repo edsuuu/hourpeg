@@ -138,8 +138,13 @@ const CASES = {
             const page = await open({ viewport });
             await page.addStyleTag({ content: 'main { visibility: hidden; }' });
             await still(page);
+            // Mais alta que a tela: cortada na largura de quem visita, ela não perde o começo do dia.
+            if (name === 'desktop') await page.setViewportSize({ width: 1920, height: 1400 });
+            await still(page);
             await page.screenshot({ path: join(out, `scene-${name}.png`), timeout: 120000 });
             if (name === 'phone') continue;
+            await page.setViewportSize(viewport);
+            await still(page);
             const { offsetTop, offsetHeight } = await page.evaluate(() => { const { offsetTop, offsetHeight } = document.querySelector('.minutes'); return { offsetTop, offsetHeight }; });
             await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), offsetTop + offsetHeight - viewport.height);
             await still(page);

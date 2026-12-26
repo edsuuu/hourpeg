@@ -329,10 +329,13 @@ pre { max-width: 100%; padding: clamp(1.25rem, 2vw, 2rem); border-radius: 1.25re
 /* Sem WebGL, as fotos da própria cena ficam no lugar dela e se dissolvem no fundo. */
 html:not(.scene) .minutes, html:not(.js) .booking { height: auto; }
 html:not(.scene) :is(.pinned, .booking-view) { isolation: isolate; }
-html:not(.scene) :is(.pinned, .booking-view)::before { content: ''; z-index: -1; position: absolute; inset: 0; background: url('assets/scene-minutes.webp') 60% 60% / cover; mask: linear-gradient(to bottom, transparent 4%, #000 34%, #000 78%, transparent); }
+html:not(.scene) :is(.pinned, .booking-view)::before { content: ''; z-index: -1; position: absolute; inset: 0; background: url('assets/scene-minutes.webp') 60% 60% / cover; mask: linear-gradient(to bottom, transparent 4%, #000 34%, #000 62%, transparent 76%); }
 html:not(.scene) .booking-view::before { background-image: url('assets/scene-choosing.webp'); background-position: 50% 45%; }
 html:not(.scene) .booking[data-stage='booked'] .booking-view::before { background-image: url('assets/scene-booked.webp'); }
 html:not(.scene) :is(.booking[data-stage='refused'], html:not(.js) .booking) .booking-view::before { background-image: url('assets/scene-refused.webp'); }
 html:not(.scene) .booking[data-stage='settled'] .booking-view::before { background-image: url('assets/scene-settled.webp'); }
+@media (max-aspect-ratio: 1/1) {
+    html:not(.scene) .booking-view::before { background-repeat: no-repeat; background-position: 50% 8%; background-size: auto 70svh; mask: linear-gradient(to bottom, transparent 8%, #000 24%, #000 46%, transparent 66%); }
+}
 html:not(.scene) .booking[data-stage='refused'] { background: var(--rival-deep); }
 html:not(.scene) .proof { background: var(--rival-deep); }

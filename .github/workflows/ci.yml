@@ -101,4 +101,5 @@ jobs:
       # Sem largura no comando, cada roteiro abre 320, 375, 768, 1024, 1440 e 1920 px.
       - run: node qa/screens.mjs ${{ matrix.engine }}
       - run: node qa/keyboard.mjs ${{ matrix.engine }}
-      - run: node qa/site.mjs ${{ matrix.engine }}
+      # O Firefox só desenha WebGL com uma tela, mesmo virtual.
+      - run: xvfb-run -a node qa/site.mjs ${{ matrix.engine }}
