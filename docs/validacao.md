@@ -22,7 +22,18 @@ Execução 51885293122, em 26/12/2026, no commit `e4069e0`. Os navegadores desen
 
 Depois disso só mudou a coluna do aviso da recusa nas janelas de menos de 1280 px. No commit `49cc763` (execução 51888966252), 768 e 1024 px foram repetidos nos três navegadores, sem falha; 320 e 375 px não.
 
-São as seis larguras com movimento, com movimento reduzido, pelo teclado, sem WebGL e sem JavaScript. O contraste contra a cena só foi medido no Chromium, em 320, 375, 768 e 1440 px. `node qa/record.mjs` rodou no Linux (execução 51880367174) e as telas do cliente saíram iguais às de `site/assets`, comparadas a olho. Não testado: fluidez em celular e placa de vídeo de verdade, e leitor de tela.
+Defeitos menores da revisão: execução 51893181003, em 26/12/2026, no commit `e285b99`, com a página em job próprio. A anterior (51891332832) reprovou o contraste em 1024 e em 1920 px, larguras que ninguém tinha medido, e as duas foram corrigidas.
+
+| Job | Resultado |
+|---|---|
+| `site (chromium, 320 1024)` | 13 aberturas sem falha, em 15 minutos |
+| `site (chromium, 375 768)` | 13 aberturas sem falha, em 11 minutos |
+| `site (chromium, 1440)` | 7 aberturas sem falha, em 14 minutos |
+| `site (chromium, 1920)` | 7 aberturas sem falha, em 9 minutos |
+| `site (firefox)` | 31 aberturas sem falha, em 6 minutos |
+| `site (webkit)` | 31 aberturas sem falha, em 9 minutos |
+
+São as seis larguras com movimento, com movimento reduzido, pelo teclado, sem WebGL e sem JavaScript. O contraste contra a cena só foi medido no Chromium: em 320, 375, 768 e 1440 px na primeira vez e nas seis larguras nesta última, inclusive com você às 09:45 e Bruno às 17:00. `node qa/record.mjs` rodou no Linux (execução 51880367174) e as telas do cliente saíram iguais às de `site/assets`, comparadas a olho. Não testado: fluidez em celular e placa de vídeo de verdade, e leitor de tela.
 
 ## Troca do nome para hourpeg
 
