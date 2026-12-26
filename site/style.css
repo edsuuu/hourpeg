@@ -50,7 +50,7 @@ html:not(.js) .js-only, .js .no-js-only { display: none; }
 .ready .stage { opacity: 1; }
 main { position: relative; }
 .picking { cursor: pointer; }
-.ready :is(.intro, .pinned, .booking) { opacity: var(--near, 1); }
+.ready :is(.intro, .pinned, .booking, .agenda ul, .install) { opacity: var(--near, 1); }
 
 .button {
     display: inline-flex;
@@ -79,7 +79,7 @@ main { position: relative; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
 /* A primeira dobra: o nome é a cena; o texto fica na faixa lisa entre o nome e o dia. */
-.hero { --unit: min(100vw / 110, 100svh / 68); position: relative; height: 100svh; min-height: 34rem; }
+.hero { --unit: min(100vw / 114, 100svh / 70); position: relative; height: 100svh; min-height: 34rem; }
 .intro {
     position: absolute;
     inset: calc(50% - var(--unit) * 8.5) var(--edge) auto;
@@ -147,13 +147,16 @@ video { display: block; width: min(38vw, 84svh * 9 / 16, 34rem); height: auto; a
 
 .install { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: start; gap: 1.5rem; padding: 5rem var(--edge) 3rem; }
 pre { max-width: 100%; padding: clamp(1.25rem, 2.4vw, 2.25rem); border-radius: 1.25rem; background: var(--lacquer-deep); font: 500 clamp(0.95rem, 1.35vw, 1.4rem)/1.7 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; overflow-x: auto; }
-.links { display: flex; flex-wrap: wrap; gap: 0 1.75rem; padding: 0; list-style: none; font-size: 1.0625rem; }
+.install > p:first-of-type { max-width: 22em; }
+.links { max-width: 34rem; display: flex; flex-wrap: wrap; gap: 0 1.75rem; padding: 0; list-style: none; font-size: 1.0625rem; }
 .links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
 @media (max-aspect-ratio: 1/1) {
     .hero { --unit: min(100vw / 70, 100svh / 138); }
     .intro { inset-block-start: calc(50% - var(--unit) * 14); grid-template-columns: 1fr; gap: 0.75rem; }
     .intro h1 { font-size: clamp(1.35rem, 6.1vw, 3.2rem); }
+    .install { justify-content: end; padding-top: 44svh; }
+    html:not(.scene) .install { padding-top: 5rem; }
 }
 
 @media (width < 62rem) {

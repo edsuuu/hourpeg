@@ -54,7 +54,8 @@ export function choose(choice) {
     Object.assign(booking, choice, { preview: null });
     if (!isFree(booking.time)) booking.time = freeTimes()[0];
     find(`[name="professional"][value="${booking.professional}"]`).checked = true;
-    drawTimes();
+    // Só a hora mudou: redesenhar a lista tiraria o foco de quem usa as setas.
+    if (choice.length || choice.professional) drawTimes();
     draw();
 }
 

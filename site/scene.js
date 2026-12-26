@@ -7,7 +7,7 @@ const COLORS = { panel: 0x760d26, wall: 0x560a1b, closed: 0x3d0512, blush: 0xffd
 const CAP = { width: 2.3, height: 1.25 };
 const PIN = { radius: 0.21, length: 1.7 };
 const LAYOUTS = {
-    wide: { board: [-74, -64, 74, 42], word: [['hourpeg', 13]], size: [112, 'hourpeg'], holes: [-72, 6, 72, 36], tracks: [-20, -28.5] },
+    wide: { board: [-74, -64, 74, 42], word: [['hourpeg', 13]], size: [112, 'hourpeg'], holes: [-72, 6, 72, 36], tracks: [-20.5, -29.5] },
     tall: { board: [-74, -112, 74, 92], word: [['hour', 41], ['peg', 18]], size: [63, 'hour'], holes: [-72, 9, 72, 69], tracks: [-51, -60.5] },
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -26,9 +26,9 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
             float reach = spread * 0.075;
             float blockers = 0.0;
             float depths = 0.0;
-            for ( int i = 0; i < 14; i ++ ) {
+            for ( int i = 0; i < 18; i ++ ) {
                 float angle = float( i ) * 2.39996 + turn;
-                float depth = unpackRGBAToDepth( texture2D( map, coord.xy + vec2( cos( angle ), sin( angle ) ) * sqrt( ( float( i ) + 0.5 ) / 14.0 ) * reach ) );
+                float depth = unpackRGBAToDepth( texture2D( map, coord.xy + vec2( cos( angle ), sin( angle ) ) * sqrt( ( float( i ) + 0.5 ) / 18.0 ) * reach ) );
                 float blocks = step( depth, coord.z );
                 blockers += blocks;
                 depths += depth * blocks;
@@ -37,11 +37,11 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
             if ( blockers < 0.5 ) return pool;
             float radius = clamp( ( coord.z - depths / blockers ) * spread, 1.2 / mapSize.x, reach );
             float light = 0.0;
-            for ( int i = 0; i < 26; i ++ ) {
+            for ( int i = 0; i < 30; i ++ ) {
                 float angle = float( i ) * 2.39996 + turn;
-                light += texture2DCompare( map, coord.xy + vec2( cos( angle ), sin( angle ) ) * sqrt( ( float( i ) + 0.5 ) / 26.0 ) * radius, coord.z );
+                light += texture2DCompare( map, coord.xy + vec2( cos( angle ), sin( angle ) ) * sqrt( ( float( i ) + 0.5 ) / 30.0 ) * radius, coord.z );
             }
-            return pool * light / 26.0;
+            return pool * light / 30.0;
         }
         float getShadow(`)
     .replace('shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );', 'shadow = softShadow( shadowMap, shadowMapSize, shadowRadius, shadowCoord.xyz );')
@@ -49,6 +49,8 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
     .replace('if ( frustumTest ) {', 'if ( ! frustumTest ) shadow = 0.16;\nif ( frustumTest ) {');
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+// Sem placa de vídeo, quem desenha é o processador: a cena pede menos dele.
+const isSoftware = /swiftshader|llvmpipe|software|basic render/i.test(renderer.getContext().getParameter(renderer.getContext().getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? 7937));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.BasicShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -74,11 +76,11 @@ function studio() {
     shell.setAttribute('color', new THREE.BufferAttribute(new Float32Array(Array.from({ length: shell.attributes.position.count }, (_, index) => {
         const height = shell.attributes.position.getZ(index) / 60;
 
-        return height < 0 ? [0.5, 0.07, 0.12] : [0.16 + height * 0.05, 0.12, 0.13];
+        return height < -0.25 ? [0.34, 0.06, 0.09] : [0.24, 0.2, 0.2];
     }).flat()), 3));
     room.add(new THREE.Mesh(shell, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
     // Posição, tamanho, giro e força de cada caixa.
-    for (const [x, y, z, width, height, turn, power] of [[-9, 14, 26, 5, 34, -0.5, 7], [13, 16, 24, 1.6, 40, -0.5, 5], [-26, 6, 9, 9, 16, 0, 9], [28, -2, 7, 3, 22, 0, 6], [0, -26, 9, 34, 3, 0, 2.2]]) {
+    for (const [x, y, z, width, height, turn, power] of [[-8, 15, 26, 3.4, 46, -0.42, 34], [-1, 17, 25, 0.7, 46, -0.42, 26], [15, 13, 23, 1.6, 40, -0.42, 22], [-28, 4, 5, 7, 12, 0, 16], [28, -2, 4, 3, 14, 0, 14], [4, -28, 5, 26, 4, 0, 7]]) {
         const box = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(power), side: THREE.DoubleSide }));
         box.position.set(x, y, z);
         box.lookAt(0, 0, 0);
@@ -93,10 +95,10 @@ function studio() {
 }
 const reflections = studio();
 
-const lacquer = (color, options = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.07, ...options });
-const REFLECTS = { panel: 0.42, hole: 0.42, wall: 0.3, closed: 0.4, steel: 1.5, print: 0.5 };
+const lacquer = (color, options = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.045, ...options });
+const REFLECTS = { panel: 0.3, hole: 0.4, wall: 0.3, closed: 0.3, steel: 1.1, print: 0.4, ink: 0.4 };
 const materials = Object.fromEntries(Object.entries({
-    panel: new THREE.MeshPhysicalMaterial({ color: COLORS.panel, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.34 }),
+    panel: new THREE.MeshPhysicalMaterial({ color: COLORS.panel, roughness: 0.6, specularIntensity: 0.35, clearcoat: 0.18, clearcoatRoughness: 0.24 }),
     wall: new THREE.MeshStandardMaterial({ color: COLORS.wall, roughness: 0.95 }),
     closed: new THREE.MeshStandardMaterial({ color: COLORS.closed, roughness: 0.7 }),
     blush: lacquer(COLORS.blush),
@@ -105,7 +107,7 @@ const materials = Object.fromEntries(Object.entries({
     print: new THREE.MeshStandardMaterial({ color: COLORS.blush, roughness: 0.7 }),
     ink: new THREE.MeshStandardMaterial({ color: COLORS.ink, roughness: 0.6 }),
     steel: new THREE.MeshStandardMaterial({ color: COLORS.steel, roughness: 0.24, metalness: 1 }),
-    hole: new THREE.MeshPhysicalMaterial({ color: COLORS.panel, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.34, vertexColors: true, side: THREE.DoubleSide }),
+    hole: new THREE.MeshPhysicalMaterial({ color: COLORS.panel, roughness: 0.5, clearcoat: 0.5, clearcoatRoughness: 0.2, vertexColors: true, side: THREE.DoubleSide }),
 }).map(([name, material]) => [name, Object.assign(material, { envMap: reflections, envMapIntensity: REFLECTS[name] ?? 0.9 })]));
 
 const textWidth = (text) => [...text].reduce((total, letter) => total + GLYPHS[letter][0], 0);
@@ -302,7 +304,7 @@ function build(name) {
     Object.entries(DAY).forEach(([professional, bookings], row) => {
         const y = layout.tracks[row];
         const name = print(professional, 1.15, materials.print);
-        name.position.set(-60, y - 3.6, 0.02);
+        name.position.set(-49.4, y - 3.6, 0.02);
         group.add(name);
         for (const [from, to, kind] of bookings) {
             const length = holeX(to) - holeX(from);
@@ -383,7 +385,7 @@ const hit = (power) => animate(0.42, (at) => { shake = power * Math.sin(at * 26)
 
 /* A reserva de quem visita e a de Bruno, no mesmo lugar. */
 const HOVER = 4.6;
-const REST = CAP.height + PIN.length + PIN.radius * 0.4;
+const REST = CAP.height + PIN.length + 0.3;
 const follow = { x: 0, y: 0 };
 let stage = '';
 
@@ -393,7 +395,7 @@ function spot({ professional, preview, time, length }) {
 
 function pose(peg, z, tilt = 0) {
     lift(peg, z);
-    peg.userData.body.rotation.set(tilt * 0.5, tilt, tilt * 0.55);
+    peg.userData.body.rotation.set(tilt * 0.4, tilt * 0.8, -tilt * 0.9);
 }
 
 function syncBooking() {
@@ -412,7 +414,7 @@ function syncBooking() {
             const from = mine.userData.body.position.z;
             animate(0.5, (at) => pose(mine, lerp(from, HOVER, 1 - (1 - at) ** 3)));
             if (rival.visible) animate(0.45, (at) => {
-                pose(rival, REST + at * at * 40, 0.06);
+                pose(rival, REST + at * at * 40, 0.08);
                 rival.visible = at < 1;
             });
         }
@@ -427,9 +429,9 @@ function syncBooking() {
             animate(1.25, (at) => {
                 const time = at * 1.25;
                 if (time < 0.36) return pose(rival, lerp(30, REST, (time / 0.36) ** 2));
-                if (time < 0.82) return pose(rival, REST + 3.1 * Math.sin((time - 0.36) / 0.46 * Math.PI), 0.17 * Math.sin((time - 0.36) / 0.46 * Math.PI) + 0.05);
-                if (time < 1.05) return pose(rival, REST + 0.7 * Math.sin((time - 0.82) / 0.23 * Math.PI), 0.05 + 0.04 * Math.sin((time - 0.82) / 0.23 * Math.PI));
-                pose(rival, REST, 0.05);
+                if (time < 0.82) return pose(rival, REST + 3.1 * Math.sin((time - 0.36) / 0.46 * Math.PI), 0.17 * Math.sin((time - 0.36) / 0.46 * Math.PI) + 0.08);
+                if (time < 1.05) return pose(rival, REST + 0.7 * Math.sin((time - 0.82) / 0.23 * Math.PI), 0.08 + 0.04 * Math.sin((time - 0.82) / 0.23 * Math.PI));
+                pose(rival, REST, 0.08);
             });
             if (!reduced) setTimeout(() => hit(0.6), 360);
         }
@@ -443,22 +445,24 @@ document.addEventListener('booking', syncBooking);
 /* Onde a câmera para em cada seção. A largura é a do quadro, em furos; shift tira o assunto do centro. */
 const SHOTS = {
     wide: {
-        hero: { at: [0, -3.5, 0], width: 110, height: 68, pitch: 20, yaw: 0, shift: [0, 0], blur: 0.25, dim: 1 },
+        hero: { at: [0, -3.5, 0], width: 114, height: 70, pitch: 20, yaw: 0, shift: [0, 0], blur: 0.25, dim: 1 },
         minutes: { at: [-43.5, -20, 2], width: 40, pitch: 52, yaw: -24, shift: [0.2, 0.22], blur: 1, dim: 1 },
         minutesIn: { at: [-43.5, -20, 1], width: 31, pitch: 47, yaw: -14, shift: [0.17, 0.2], blur: 1, dim: 1 },
         booking: { at: [0, -20, 1], width: 48, pitch: 50, yaw: 9, shift: [0.04, -0.04], blur: 0.9, dim: 1, follows: true },
-        proof: { at: [16, -22, 0], width: 70, pitch: 56, yaw: 26, shift: [0.1, 0.3], blur: 1.5, dim: 0.42 },
-        agenda: { at: [44, -24, 0], width: 70, pitch: 50, yaw: 8, shift: [0, -0.2], blur: 1.5, dim: 0.42 },
-        install: { at: [0, -10, 0], width: 262, pitch: 34, yaw: -34, shift: [0.24, 0], blur: 0, dim: 1 },
+        proof: { at: [16, -20.5, 0], width: 44, pitch: 24, yaw: 16, shift: [0.1, 0.4], blur: 1.4, dim: 0.62 },
+        agenda: { at: [42, -20.5, 0], width: 44, pitch: 24, yaw: 8, shift: [0, 0.4], blur: 1.4, dim: 0.62 },
+        agendaOut: { at: [40, -49, 0], width: 40, pitch: 24, yaw: 0, shift: [0, 0], blur: 1, dim: 0.7 },
+        install: { at: [0, -10, 0], width: 280, pitch: 34, yaw: -34, shift: [0.265, 0], blur: 0, dim: 1 },
     },
     tall: {
         hero: { at: [0, -4, 0], width: 70, height: 138, pitch: 14, yaw: 0, shift: [0, 0], blur: 0.2, dim: 1 },
         minutes: { at: [-43.5, -51, 2], width: 19, pitch: 54, yaw: -30, shift: [0.04, 0.17], blur: 1, dim: 1 },
         minutesIn: { at: [-43.5, -51, 1], width: 15, pitch: 48, yaw: -18, shift: [0, 0.15], blur: 1, dim: 1 },
         booking: { at: [0, -51, 1], width: 18, pitch: 50, yaw: 12, shift: [0, -0.13], blur: 0.9, dim: 1, follows: true },
-        proof: { at: [16, -53, 0], width: 34, pitch: 56, yaw: 26, shift: [0, 0.3], blur: 1.5, dim: 0.42 },
-        agenda: { at: [40, -55, 0], width: 34, pitch: 50, yaw: 8, shift: [0, -0.2], blur: 1.5, dim: 0.42 },
-        install: { at: [0, -10, 0], width: 190, pitch: 34, yaw: -34, shift: [0, -0.3], blur: 0, dim: 1 },
+        proof: { at: [16, -51, 0], width: 17, pitch: 24, yaw: 16, shift: [0, 0.42], blur: 1.4, dim: 0.62 },
+        agenda: { at: [40, -51, 0], width: 17, pitch: 24, yaw: 8, shift: [0, 0.42], blur: 1.4, dim: 0.62 },
+        agendaOut: { at: [40, -88, 0], width: 17, pitch: 24, yaw: 0, shift: [0, 0], blur: 1, dim: 0.7 },
+        install: { at: [0, -10, 0], width: 215, pitch: 34, yaw: -34, shift: [0, -0.33], blur: 0, dim: 1 },
     },
 };
 const names = sections.flatMap(({ dataset }) => dataset.shot.split(' '));
@@ -534,7 +538,7 @@ function fadeTexts() {
     for (const section of sections) {
         const count = section.dataset.shot.split(' ').length;
         const away = Math.max(index - progress, progress - (index + count - 1), 0);
-        section.style.setProperty('--near', clamp(1.5 - away * 3.4, 0, 1).toFixed(3));
+        section.style.setProperty('--near', clamp(1.25 - away * 4.2, 0, 1).toFixed(3));
         index += count;
     }
 }
@@ -556,10 +560,16 @@ const lens = new THREE.ShaderMaterial({
             float noise = fract( 52.9829 * fract( dot( gl_FragCoord.xy, vec2( 0.06711, 0.00584 ) ) ) );
             vec3 color = min( texture2D( image, at ).rgb, 6.0 );
             float total = 1.0;
-            if ( blur > 0.02 ) {
-                float widest = size.y * 0.013;
-                for ( int i = 1; i <= 44; i ++ ) {
-                    float reach = sqrt( float( i ) / 44.0 ) * widest;
+            // O raio da busca é o do maior desfoque por perto: área nítida sai limpa e barata.
+            float widest = own;
+            for ( int i = 0; i < 8; i ++ ) {
+                vec2 uv = at + vec2( cos( float( i ) * 0.7854 ), sin( float( i ) * 0.7854 ) ) * size.y * ( i % 2 == 0 ? 0.012 : 0.006 ) / size;
+                float there = away( uv );
+                if ( there < here ) widest = max( widest, circle( there ) );
+            }
+            if ( widest > 0.6 ) {
+                for ( int i = 1; i <= 40; i ++ ) {
+                    float reach = sqrt( float( i ) / 40.0 ) * widest;
                     float angle = float( i ) * 2.39996 + noise * 6.2832;
                     vec2 uv = at + vec2( cos( angle ), sin( angle ) ) * reach / size;
                     float there = away( uv );
@@ -585,7 +595,7 @@ const flat = new THREE.Camera();
 function resize() {
     view.width = innerWidth;
     view.height = canvas.clientHeight;
-    view.ratio = Math.min(devicePixelRatio, 1.5);
+    view.ratio = isSoftware ? 1 : Math.min(devicePixelRatio, 1.5);
     camera.aspect = view.width / view.height;
     renderer.setPixelRatio(view.ratio);
     renderer.setSize(view.width, view.height, false);
@@ -597,8 +607,10 @@ function resize() {
 }
 
 function scaleTo(scale) {
+    const [width, height] = [view.width, view.height].map((side) => Math.round(side * view.ratio * scale));
+    if (width === target.width && height === target.height) return;
     view.scale = scale;
-    target.setSize(Math.round(view.width * view.ratio * scale), Math.round(view.height * view.ratio * scale));
+    target.setSize(width, height);
     lens.uniforms.size.value.set(target.width, target.height);
 }
 
@@ -641,11 +653,13 @@ function tick(now) {
 
     // Em máquina lenta a cena perde definição só enquanto anda. Parada, o último quadro sai inteiro.
     slow = moves && delta > 0.034 ? slow + 1 : Math.max(slow - 0.2, 0);
-    if (moves && view.scale > 0.5 && (slow > 6 || delta > 0.12)) {
-        scaleTo(delta > 0.12 ? 0.5 : view.scale - 0.25);
+    const best = isSoftware ? Math.min(1, Math.sqrt(1.3e6 / (view.width * view.height))) : 1;
+    if (moves && isSoftware) scaleTo(best / 2);
+    if (moves && view.scale > 0.5 && slow > 6) {
+        scaleTo(view.scale - 0.25);
         slow = 0;
     }
-    if (!moves && view.scale < 1) scaleTo(1);
+    if (!moves) scaleTo(best);
 
     aim();
     if (!reduced) fadeTexts();

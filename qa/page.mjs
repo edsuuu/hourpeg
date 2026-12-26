@@ -42,8 +42,8 @@ const CASES = {
         const page = await open(PHONE);
         await toBooking(page);
         await shoot(page, 'touch-1-choosing');
-        await page.getByText('Caio Nunes').first().tap();
-        await page.getByText('Barba, 30 min').tap();
+        await page.locator('.chip', { hasText: 'Caio Nunes' }).tap();
+        await page.locator('.chip', { hasText: 'Barba' }).tap();
         await page.getByRole('button', { name: /^Reservar/ }).tap();
         await still(page);
         await shoot(page, 'touch-2-booked');
@@ -84,13 +84,30 @@ const CASES = {
             await shoot(page, `no-webgl-${name}-2`);
         }
     },
+    // A entrada e a batida, quadro a quadro, com o relógio parado na mão.
+    async motion(open) {
+        const page = await open(DESKTOP, undefined, true);
+        for (let frame = 1; frame <= 7; frame++) {
+            await page.clock.runFor(320);
+            await shoot(page, `motion-in-${frame}`);
+        }
+        await page.evaluate(() => scrollTo({ top: document.querySelector('.booking').offsetTop, behavior: 'instant' }));
+        await page.clock.runFor(4000);
+        await page.evaluate(() => document.querySelector('.console form').requestSubmit());
+        await page.clock.runFor(1500);
+        await page.evaluate(() => document.querySelector('[data-rival]').click());
+        for (let frame = 1; frame <= 6; frame++) {
+            await page.clock.runFor(200);
+            await shoot(page, `motion-hit-${frame}`);
+        }
+    },
     // As duas imagens paradas de site/assets (scene-*.webp) saem daqui, sem o texto por cima.
     async stills(open) {
         for (const [name, viewport] of [['desktop', { width: 1920, height: 1080 }], ['phone', { width: 750, height: 1624 }]]) {
             const page = await open({ viewport });
             await page.addStyleTag({ content: 'main { visibility: hidden; }' });
             await still(page);
-            await page.screenshot({ path: join(out, `scene-${name}.png`) });
+            await page.screenshot({ path: join(out, `scene-${name}.png`), timeout: 120000 });
         }
     },
 };
@@ -112,13 +129,25 @@ const shoot = (page, name) => page.screenshot({ path: join(out, `${name}.jpg`), 
 let failures = 0;
 for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(CASES)) {
     const browsers = [];
-    const open = async (options, args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']) => {
+    const open = async (options, args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], isFrozen = false) => {
         const browser = await chromium.launch({ args });
         browsers.push(browser);
         const page = await (await browser.newContext({ locale: 'pt-BR', ...options })).newPage();
         page.on('console', (message) => message.type() === 'error' && console.log(`${name} console: ${message.text()}`));
         page.on('pageerror', (error) => { failures++; console.log(`${name} script: ${error.message}`); });
+        if (isFrozen) {
+            await page.clock.install({ time: new Date('2026-12-28T09:00:00') });
+            await page.clock.pauseAt(new Date('2026-12-28T09:00:01'));
+        }
         await page.goto('http://127.0.0.1:4801/');
+        if (isFrozen) {
+            while (!await page.evaluate(() => document.documentElement.classList.contains('ready'))) {
+                await page.waitForTimeout(100);
+                await page.clock.runFor(20);
+            }
+
+            return page;
+        }
         await still(page);
 
         return page;
