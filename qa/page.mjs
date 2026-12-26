@@ -62,13 +62,19 @@ const CASES = {
         for (const [name, size] of [['desktop', DESKTOP], ['phone', PHONE]]) {
             const page = await open(size, ['--disable-3d-apis']);
             assert.equal(await page.evaluate(() => document.documentElement.classList.contains('scene')), false);
+            await still(page);
             await shoot(page, `no-webgl-${name}-1`);
             await page.locator('#book').scrollIntoViewIfNeeded();
+            await still(page);
+            await shoot(page, `no-webgl-${name}-0`);
             await page.locator('[data-panel="choosing"] .reserve').click();
+            await still(page);
             await shoot(page, `no-webgl-${name}-2`);
             await page.locator('[data-rival]').click();
+            await still(page);
             await shoot(page, `no-webgl-${name}-3`);
             await page.locator('[data-panel="refused"] .reserve').click();
+            await still(page);
             await shoot(page, `no-webgl-${name}-4`);
         }
     },
@@ -139,6 +145,7 @@ const CASES = {
             await still(page);
             await page.screenshot({ path: join(out, 'scene-minutes.png'), timeout: 120000 });
             await toBooking(page);
+            await page.screenshot({ path: join(out, 'scene-choosing.png'), timeout: 120000 });
             for (const [file, step] of [['booked', '[data-panel="choosing"] .reserve'], ['refused', '[data-rival]'], ['settled', '[data-panel="refused"] .reserve']]) {
                 await page.evaluate((step) => document.querySelector(step).click(), step);
                 await still(page);
@@ -158,6 +165,7 @@ async function still(page) {
     await page.waitForTimeout(500);
     await page.waitForFunction(() => !document.documentElement.classList.contains('scene') || document.documentElement.classList.contains('ready') && !document.querySelector('.stage').hasAttribute('data-moving'), null, { timeout: 90000, polling: 300 });
     await page.waitForTimeout(500);
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 }
 
 const shoot = (page, name) => page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 88, timeout: 90000 });

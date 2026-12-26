@@ -52,3 +52,65 @@ jobs:
           name: evidence
           path: docs/evidencias/design/site-*.jpg
           retention-days: 2
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite
+          coverage: none
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: composer install --no-interaction --prefer-dist
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright-core install --with-deps webkit
+      - run: sudo apt-get install -y ffmpeg
+      - run: node qa/record.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: record
+          path: site/assets
+          retention-days: 2
+  gl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps firefox
+      - run: |
+          cat > gl.mjs <<'JS'
+          import { firefox } from 'playwright-core';
+          const base = { 'webgl.forbid-software': false, 'webgl.force-enabled': true };
+          for (const [name, options] of Object.entries({
+              headless: { firefoxUserPrefs: base },
+              software: { firefoxUserPrefs: base, env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } },
+              surfaceless: { firefoxUserPrefs: base, env: { ...process.env, EGL_PLATFORM: 'surfaceless', LIBGL_ALWAYS_SOFTWARE: '1' } },
+              noglx: { firefoxUserPrefs: { ...base, 'gfx.x11-egl.force-enabled': true, 'webgl.out-of-process': false, 'security.sandbox.content.level': 0 } },
+              headed: { firefoxUserPrefs: base, headless: false },
+          })) {
+              const browser = await firefox.launch(options).catch((error) => console.log(name, error.message.split('\n')[0]));
+              if (!browser) continue;
+              const page = await browser.newPage();
+              console.log(name, await page.evaluate(() => {
+                  const canvas = document.createElement('canvas');
+                  let reason = '';
+                  canvas.addEventListener('webglcontextcreationerror', (event) => { reason = event.statusMessage; });
+                  const gl = canvas.getContext('webgl2');
+
+                  return gl ? `ok ${gl.getParameter(gl.RENDERER)}` : `none: ${reason}`;
+              }));
+              await browser.close();
+          }
+          JS
+          xvfb-run -a node gl.mjs

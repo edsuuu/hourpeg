@@ -2,6 +2,11 @@
 const find = (selector) => document.querySelector(selector);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* Sem WebGL, as fotos dos próximos passos já ficam prontas para a troca. */
+if (!document.documentElement.classList.contains('scene')) {
+    for (const step of ['booked', 'refused', 'settled']) new Image().src = `assets/scene-${step}.webp`;
+}
+
 /* Quanto da seção presa já passou, de 0 a 1, vira uma variável do CSS. */
 const pinned = [find('.path'), find('.agenda-stage')];
 

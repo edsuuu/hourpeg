@@ -605,11 +605,12 @@ function aim() {
     const index = Math.min(Math.floor(progress), names.length - 1);
     const from = shots[names[index]];
     const to = shots[names[Math.min(index + 1, names.length - 1)]];
-    const part = smooth(progress - index);
+    // Até a lista da agenda sair da frente, o painel fica liso.
+    const part = smooth(index === AGENDA + 1 ? clamp((progress - index - 0.45) / 0.55, 0, 1) : progress - index);
     const mix = (read) => lerp(read(from), read(to), part);
     const target = new THREE.Vector3(mix(({ at, follows }) => (follows ? follow.x : at[0])), mix(({ at, follows }) => (follows ? follow.y : at[1])), mix(({ at }) => at[2]));
     // Em pé e largo, como no tablet, o quadro abre na mesma proporção.
-    const wider = world.name === 'tall' ? Math.max(camera.aspect * 2, 1) : 1;
+    const wider = world.name === 'tall' ? Math.max(camera.aspect * 2.17, 1) : 1;
     const width = mix((shot) => Math.max(shot.width * wider, (shot.height ?? 0) * camera.aspect));
     const pitch = THREE.MathUtils.degToRad(mix((shot) => shot.pitch) + pointer.atY * 2.2);
     const yaw = THREE.MathUtils.degToRad(mix((shot) => shot.yaw) + pointer.atX * 3);
@@ -639,7 +640,7 @@ function aim() {
 
     paint(mix((shot) => shot.tint));
     // Longe do nome, as letras saem do quadro: rosa sobre rosa apagava o texto da página.
-    const hasWord = progress < PATH + 0.4 || progress > AGENDA + 0.5;
+    const hasWord = progress < PATH + 0.4 || progress > AGENDA + 1.4;
     // Em pé o texto da seção seguinte fica onde estava o nome, então as letras saem por cima.
     const rise = world.name === 'tall' && progress < PATH ? smooth(clamp(progress * 1.6, 0, 1)) * 70 : 0;
     for (const piece of world.word.letters) piece.position.y = piece.userData.y + rise;
@@ -664,7 +665,8 @@ function fadeTexts() {
         const count = section.dataset.shot.split(' ').length;
         const away = Math.max(index - at, at - (index + count - 1), 0);
         const isOverPegs = section.matches('.minutes, .booking');
-        section.style.setProperty('--near', (reduced ? Number(away < (isOverPegs ? 0.15 : 0.5)) : clamp(isOverPegs ? 1.15 - away * 4.5 : 1.4 - away * 3, 0, 1)).toFixed(3));
+        const isList = section.matches('.agenda') && at > index;
+        section.style.setProperty('--near', (reduced ? Number(away < (isOverPegs ? 0.15 : 0.5)) : clamp(isOverPegs ? 1.15 - away * 4.5 : isList ? 3.4 - away * 5 : 1.4 - away * 3, 0, 1)).toFixed(3));
         index += count;
     }
 }

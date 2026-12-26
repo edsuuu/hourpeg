@@ -117,7 +117,7 @@ O lembrete roda a cada 5 minutos pelo agendador: para cada negócio, um `UPDATE`
 | D17 | Regras do negócio em `tenants.data`, pela coluna virtual que o projeto já usa | Colunas novas | `title`, `since`, `description` e redes sociais já ficam ali. Nenhuma consulta filtra por essas regras |
 | D18 | "Sem preferência" tenta os profissionais em ordem, do menos ocupado no dia para o mais | Obrigar a escolher | Com três profissionais o cliente teria que abrir um por um para achar horário |
 | D19 | Rotas do subdomínio em três arquivos | Um arquivo | Tarefas paralelas não editam o mesmo arquivo |
-| D20 | Fontes Gabarito e Inter pelo `@fontsource-variable`, empacotadas pelo Vite | Google Fonts por `@import`, como hoje | Sem pedido a terceiro; as duas são OFL-1.1, e a licença vai junto em `site/assets/` |
+| D20 | Fontes Gabarito e Inter pelo `@fontsource-variable`, empacotadas pelo Vite | Google Fonts por `@import`, como hoje | Sem pedido a terceiro; as duas são OFL-1.1, e a licença vai junto em `public/licenses/` |
 | D21 | Limite de tentativas no cache em banco: reserva 10 por minuto por negócio e IP, com o valor em `config/booking.php` (`BOOKING_RATE_LIMIT`); login 5 por minuto por e-mail e IP. Proxies confiáveis em `TRUSTED_PROXIES`, vazio por padrão, lido por `config('app.trusted_proxies')` | Sem limite; valor fixo no código e chave só com o IP | A reserva sem conta manda e-mail para o endereço digitado; sem limite vira envio de spam. Com valor fixo, o limite barraria cerca de 70 dos 80 pedidos da prova de concorrência, que saem todos de 127.0.0.1: o servidor desse teste sobe com valor alto e o limite tem teste próprio. Sem o negócio na chave e sem proxy confiável, todos os clientes de todos os negócios atrás de um proxy reverso contariam como um IP só |
 | D22 | A reserva guarda cópia de nome, telefone e e-mail; a reserva pública usa `firstOrCreate` pelo e-mail e nunca altera a ficha | Criar ou atualizar o cliente pelo e-mail | Sem login, quem souber o e-mail de outra pessoa reservaria com outro nome e trocaria o nome e o telefone de todas as reservas antigas dela. O dono ligaria para a pessoa errada |
 | D23 | Procedimento com reserva e profissional não são apagados, só desativados; a remarcação usa a duração gravada na reserva | Apagar em cascata; zerar `procedure_id` | Em cascata, apagar "Corte" sumiria com as reservas futuras sem aviso. Com a remarcação presa ao procedimento ativo, desativar "Corte" tiraria do cliente a remarcação que o critério 6 promete |
@@ -210,11 +210,11 @@ Achados lendo o código. Todos entram no plano.
 
 A fonte é a ficha deste projeto no guia de design do programa. Marinho e azul. O exemplo vivo de cada componente está em `docs/design-system.html`.
 
-**Uma coluna e uma régua.** O produto vende horário que não se sobrepõe, então tudo se mede em tempo. As telas do cliente são uma coluna de 420 px com a régua do dia na margem. O painel é a mesma régua com uma coluna por profissional. A página do projeto é a tela do cliente: quem visita marca um horário, vê a anotação que o negócio recebe e vê o segundo cliente ser recusado.
+**Uma coluna e uma régua.** O produto vende horário que não se sobrepõe, então tudo se mede em tempo. As telas do cliente são uma coluna de 420 px com a régua do dia na margem. O painel é a mesma régua com uma coluna por profissional. A página do projeto (`site/`) tem desenho próprio: o dia é um painel de furos, um a cada 5 minutos, e a reserva é um pino. Quem visita marca um horário e vê o segundo cliente ser recusado.
 
 ### Tokens
 
-Em `resources/css/app.css`: claro em `@theme`, escuro em `prefers-color-scheme: dark`. `site/style.css` repete os que usa, com o escuro como padrão. O contraste de cada par é medido por `qa/contrast.mjs`.
+Em `resources/css/app.css`: claro em `@theme`, escuro em `prefers-color-scheme: dark`. `site/style.css` tem os dela, que não valem para o produto. O contraste de cada par é medido por `qa/contrast.mjs`.
 
 | Token (`--color-`) | Claro | Escuro | Uso |
 |---|---|---|---|
