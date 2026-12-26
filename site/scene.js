@@ -33,7 +33,7 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
                 blockers += blocks;
                 depths += depth * blocks;
             }
-            float pool = mix( 0.12, 1.0, 1.0 - smoothstep( 0.04, 0.4, distance( coord.xy, vec2( 0.47, 0.53 ) ) ) );
+            float pool = mix( 0.12, 1.0, 1.0 - smoothstep( 0.06, 0.5, distance( coord.xy, vec2( 0.47, 0.53 ) ) ) );
             if ( blockers < 0.5 ) return pool;
             float radius = clamp( ( coord.z - depths / blockers ) * spread, 1.2 / mapSize.x, reach );
             float light = 0.0;
@@ -66,8 +66,6 @@ const key = new THREE.DirectionalLight(0xffe6d6, 5);
 const LIGHT = new THREE.Vector3(-0.62, 0.6, 0.72).normalize();
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
-key.shadow.camera.near = 10;
-key.shadow.camera.far = 260;
 key.shadow.bias = -0.0006;
 key.shadow.normalBias = 0.05;
 scene.add(key, key.target);
@@ -358,11 +356,11 @@ const INTRO = 2.1;
 
 function seatWord(progress) {
     const time = progress * INTRO;
-    const drop = (start, fall, height) => {
+    const drop = (start, fall, height, push = 0) => {
         const at = clamp((time - start) / fall, 0, 1);
         const back = clamp((time - start - fall) / 0.16, 0, 1);
 
-        return at < 1 ? height * (1 - at * at) : 0.28 * Math.sin(back * Math.PI) * (1 - back);
+        return at < 1 ? height * (1 - at * (push + (1 - push) * at)) : 0.28 * Math.sin(back * Math.PI) * (1 - back);
     };
     world.word.letters.forEach((piece, index) => {
         piece.position.z = drop(0.1 + index * 0.13, 0.5, 34);
@@ -373,7 +371,7 @@ function seatWord(progress) {
         if (peg === world.shown) return;
         const start = 1 + index * 0.08;
         peg.visible = time >= start;
-        lift(peg, drop(start, 0.36, 40));
+        lift(peg, drop(start, 0.4, 60, 0.5));
     });
 }
 
@@ -520,12 +518,13 @@ function aim() {
     camera.far = distance * 8;
     camera.setViewOffset(view.width, view.height, -mix(({ shift }) => shift[0]) * view.width, -mix(({ shift }) => shift[1]) * view.height, view.width, view.height);
 
-    const cover = Math.max(width, width / camera.aspect) * 1.05 + 14;
-    Object.assign(key.shadow.camera, { left: -cover, right: cover, top: cover, bottom: -cover });
+    const cover = Math.max(width, width / camera.aspect) * 0.64 + 12;
+    const away = Math.max(130, cover * 1.4);
+    Object.assign(key.shadow.camera, { near: 1, far: away * 2, left: -cover, right: cover, top: cover, bottom: -cover });
     key.shadow.camera.updateProjectionMatrix();
-    key.shadow.radius = 250 * 0.17 / (cover * 2);
+    key.shadow.radius = away * 2 * 0.17 / (cover * 2);
     key.target.position.copy(target);
-    key.position.copy(target).addScaledVector(LIGHT, 130);
+    key.position.copy(target).addScaledVector(LIGHT, away);
 
     lens.uniforms.focus.value = reach;
     lens.uniforms.near.value = camera.near;
@@ -535,9 +534,9 @@ function aim() {
 
     // Seção dos 5 minutos: o pino desce com a rolagem.
     const scrub = clamp(progress - names.indexOf('minutes'), -1, 1);
-    const away = scrub < 0 ? 7 - scrub * 60 : 7 * (1 - smooth(clamp(scrub / 0.72, 0, 1)));
-    pose(world.shown, away);
-    world.shown.visible = away < 26;
+    const height = scrub < 0 ? 7 - scrub * 60 : 7 * (1 - smooth(clamp(scrub / 0.72, 0, 1)));
+    pose(world.shown, height);
+    world.shown.visible = height < 26;
     world.mine.visible = progress > BOOKING - 0.85 || booking.stage !== 'choosing';
     if (booking.stage === 'choosing' && tweens.size === 0) pose(world.mine, HOVER + Math.max(BOOKING - progress, 0) * 34 + Math.max(progress - BOOKING - 1, 0) * 90);
 }

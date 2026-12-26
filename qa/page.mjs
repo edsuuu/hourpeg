@@ -101,7 +101,25 @@ const CASES = {
             await shoot(page, `motion-hit-${frame}`);
         }
     },
-    // As duas imagens paradas de site/assets (scene-*.webp) saem daqui, sem o texto por cima.
+    // Cada seção parada, em quatro telas.
+    async tour(open) {
+        for (const [name, options] of [['desktop', DESKTOP], ['phone', PHONE], ['wide', { viewport: { width: 1920, height: 1080 } }], ['tablet', { viewport: { width: 768, height: 1024 } }]]) {
+            const page = await open(options);
+            const stops = await page.evaluate(() => [...document.querySelectorAll('main > section')].flatMap((section) => {
+                const extra = section.offsetHeight - innerHeight;
+
+                return extra > innerHeight * 0.25 ? [section.offsetTop, section.offsetTop + extra] : [section.offsetTop];
+            }));
+            for (const [index, top] of [...stops, 1e6].entries()) {
+                await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), top);
+                await still(page);
+                await shoot(page, `tour-${name}-${String(index).padStart(2, '0')}`);
+            }
+            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+            assert.ok(overflow <= 0, `${name} scrolls sideways by ${overflow}px`);
+        }
+    },
+    // As imagens paradas de site/assets (scene-*.webp) saem daqui, sem o texto por cima.
     async stills(open) {
         for (const [name, viewport] of [['desktop', { width: 1920, height: 1080 }], ['phone', { width: 750, height: 1624 }]]) {
             const page = await open({ viewport });
