@@ -95,7 +95,8 @@ async function inspectVideo(page) {
     await button.focus();
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('video').currentTime > 0, null, { timeout: 15_000 });
-    if ((await button.textContent()) !== 'Pausar') problems.push('the video button does not offer to pause');
+    await page.waitForFunction(() => document.querySelector('[data-play]').textContent === 'Pausar', null, { timeout: 5_000 })
+        .catch(() => problems.push('the video button does not offer to pause'));
     await page.keyboard.press('Enter');
     if (!(await video.evaluate((element) => element.paused))) problems.push('the video button does not pause');
     await page.evaluate(() => document.activeElement.blur());
