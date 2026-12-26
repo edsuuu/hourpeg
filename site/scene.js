@@ -103,14 +103,14 @@ function studio() {
 const reflections = studio();
 
 const lacquer = (color, options = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.045, ...options });
-const REFLECTS = { panel: 0.5, hole: 0.4, wall: 0.3, closed: 0.3, steel: 1.1, print: 0.4, ink: 0.1 };
+const REFLECTS = { mine: 0.5, panel: 0.5, hole: 0.4, wall: 0.3, closed: 0.3, steel: 1.1, print: 0.4, ink: 0.1 };
 const materials = Object.fromEntries(Object.entries({
     // Brilho na cor da placa: branco, ele virava um clarão cinza por cima do vinho.
     panel: new THREE.MeshPhysicalMaterial({ color: COLORS.panel, roughness: 0.55, specularIntensity: 0.7, specularColor: COLORS.panel }),
     wall: new THREE.MeshStandardMaterial({ color: COLORS.wall, roughness: 0.95 }),
     closed: new THREE.MeshStandardMaterial({ color: COLORS.closed, roughness: 0.7 }),
     blush: lacquer(COLORS.blush),
-    mine: lacquer(COLORS.mine),
+    mine: lacquer(COLORS.mine, { clearcoat: 0.7 }),
     rival: lacquer(COLORS.rival),
     print: new THREE.MeshStandardMaterial({ color: COLORS.blush, roughness: 0.7 }),
     ink: new THREE.MeshStandardMaterial({ color: COLORS.ink, roughness: 0.85 }),
@@ -214,7 +214,7 @@ const ring = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.ShaderMat
     fragmentShader: `varying vec2 at; uniform float half_; uniform float reach; uniform float power; uniform vec3 tone;
         void main() {
             float away = length( vec2( max( abs( at.x ) - half_, 0.0 ), at.y ) ) - ${(CAP.width / 2).toFixed(2)} - reach;
-            gl_FragColor = vec4( tone, power * ( smoothstep( 2.6, 0.0, abs( away ) ) * 0.75 + smoothstep( 3.0, -reach, away ) * 0.18 ) );
+            gl_FragColor = vec4( tone, power * ( smoothstep( 2.6, 0.0, abs( away ) ) * 0.75 + smoothstep( 3.0, -reach, away ) * 0.07 ) );
         }`,
 }));
 ring.visible = false;
@@ -303,6 +303,7 @@ function addWord(group, layout, centers) {
             const piece = new THREE.Group();
             piece.add(mesh, pins);
             piece.position.set(x, baseline, 0);
+            piece.userData.y = baseline;
             group.add(piece);
             letters.push(piece);
             context.setTransform(zoom * size, 0, 0, -zoom * size, (x - left) * zoom, (top - baseline) * zoom);
@@ -336,7 +337,7 @@ function build(name) {
     Object.entries(DAY).forEach(([professional, bookings], row) => {
         const y = layout.tracks[row];
         const name = print(professional, 1.5, materials.print);
-        name.position.set(layout.start - 60, y - 4, 0.02);
+        name.position.set(layout.start - 59.6, y - 4, 0.02);
         group.add(name);
         for (const [from, to, kind] of bookings) {
             const length = holeX(to) - holeX(from);
@@ -527,7 +528,7 @@ const MOVES = {
 document.addEventListener('booking', syncBooking);
 
 /* Onde a câmera para em cada seção. A largura é a do quadro, em furos; shift tira o assunto do centro. */
-const install = { wide: { at: [4, -9, 0], width: 224, pitch: 32, yaw: -32, shift: [0.27, 0], blur: 0, dim: 1, tint: 0 }, tall: { at: [6, 2, 0], width: 62, pitch: 30, yaw: -26, shift: [0.06, -0.27], blur: 0.3, dim: 1, tint: 0 } };
+const install = { wide: { at: [4, -9, 0], width: 220, pitch: 32, yaw: -32, shift: [0.29, 0], blur: 0, dim: 1, tint: 0 }, tall: { at: [3, 13, 0], width: 54, pitch: 28, yaw: -24, shift: [0.03, -0.24], blur: 0.3, dim: 1, tint: 0 } };
 // A vista da reserva muda a cada passo, então é um objeto só, que anda até o passo da vez.
 const moment = { at: [0, 0, 1], width: 48, pitch: 50, yaw: 9, shift: [0.04, -0.04], blur: 0.9, dim: 1, tint: 0, follows: true };
 const MOMENTS = {
@@ -539,18 +540,18 @@ const MOMENTS = {
     },
     tall: {
         choosing: { width: 18, pitch: 50, yaw: 12, shift: [0, -0.12], tint: 0 },
-        booked: { width: 17, pitch: 46, yaw: 8, shift: [0, -0.06], tint: 0 },
-        refused: { width: 14.5, pitch: 36, yaw: -10, shift: [0, -0.05], tint: 1 },
-        settled: { width: 17, pitch: 50, yaw: 8, shift: [0, -0.06], tint: 0 },
+        booked: { width: 16, pitch: 44, yaw: 8, shift: [0, -0.12], tint: 0 },
+        refused: { width: 13.5, pitch: 36, yaw: -10, shift: [0, -0.12], tint: 1 },
+        settled: { width: 17, pitch: 50, yaw: 8, shift: [0, -0.1], tint: 0 },
     },
 };
 const SHOTS = {
     wide: {
-        hero: { at: [0, -3.5, 0], width: 128, height: 80, pitch: 20, yaw: 0, shift: [0, 0], blur: 0.25, dim: 1, tint: 0 },
+        hero: { at: [0, -3.5, 0], width: 132, height: 74, pitch: 20, yaw: 0, shift: [0, 0], blur: 0.25, dim: 1, tint: 0 },
         minutes: { at: [-43.5, -20.5, 2], width: 40, pitch: 52, yaw: -24, shift: [0.2, 0.22], blur: 1, dim: 1, tint: 0 },
         minutesIn: { at: [-43.5, -20.5, 1], width: 31, pitch: 47, yaw: -14, shift: [0.17, 0.24], blur: 1, dim: 1, tint: 0 },
         booking: moment,
-        proof: { at: [16, -20.5, 0], width: 44, pitch: 30, yaw: 16, shift: [0.1, 0.42], blur: 1.2, dim: 0.8, tint: 1 },
+        proof: { at: [16, -20.5, 0], width: 48, pitch: 34, yaw: 12, shift: [0.1, 0.5], blur: 1.2, dim: 0.8, tint: 1 },
         agenda: { at: [16, -54, 0], width: 44, pitch: 24, yaw: 8, shift: [0, 0], blur: 1, dim: 0.85, tint: 0 },
         agendaOut: { at: [30, -52, 0], width: 34, pitch: 20, yaw: 0, shift: [0, 0], blur: 1, dim: 0.85, tint: 0 },
         install: install.wide,
@@ -636,7 +637,10 @@ function aim() {
     paint(mix((shot) => shot.tint));
     // Longe do nome, as letras saem do quadro: rosa sobre rosa apagava o texto da página.
     const hasWord = progress < PATH + 0.4 || progress > AGENDA + 0.5;
-    for (const piece of [...world.word.letters, world.word.plane]) piece.visible = hasWord;
+    // Em pé o texto da seção seguinte fica onde estava o nome, então as letras saem por cima.
+    const rise = world.name === 'tall' && progress < PATH ? smooth(clamp(progress * 1.6, 0, 1)) * 70 : 0;
+    for (const piece of world.word.letters) piece.position.y = piece.userData.y + rise;
+    for (const piece of [...world.word.letters, world.word.plane]) piece.visible = hasWord && rise < 70;
 
     // Seção dos 5 minutos: o pino desce com a rolagem.
     const scrub = clamp(progress - names.indexOf('minutes'), -1, 1);
@@ -655,7 +659,8 @@ function fadeTexts() {
     for (const section of sections) {
         const count = section.dataset.shot.split(' ').length;
         const away = Math.max(index - progress, progress - (index + count - 1), 0);
-        section.style.setProperty('--near', (reduced ? Number(away < 0.5) : clamp(1.4 - away * 3, 0, 1)).toFixed(3));
+        const isOverPegs = section.matches('.minutes, .booking');
+        section.style.setProperty('--near', (reduced ? Number(away < (isOverPegs ? 0.15 : 0.5)) : clamp(isOverPegs ? 1.15 - away * 4.5 : 1.4 - away * 3, 0, 1)).toFixed(3));
         index += count;
     }
 }
