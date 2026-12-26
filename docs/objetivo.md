@@ -106,4 +106,4 @@ Cada um é conferido por teste automático ou pelo roteiro de QA, com o comando 
 - Login com Google de verdade precisa de credencial criada pelo dono no Google Cloud. Sem ela, vale o teste com o Socialite simulado.
 - MySQL não está instalado nesta máquina. A prova de concorrência em MySQL roda no CI e passou em 25/12/2026 (execução 51821783101).
 - Envio real de e-mail precisa de SMTP do dono. Local, o e-mail vai para o log.
-- O dono autorizou publicar em `https://github.com/edsuuu/hourpeg`, com a página em `https://edsuuu.github.io/hourpeg/`. O repositório começa num commit novo, sem o histórico anterior. O endereço da página responde depois do primeiro envio, com o Pages ligado em "GitHub Actions".
+- O dono autorizou publicar em `https://github.com/edsuuu/hourpeg`, com a página em `https://edsuuu.github.io/hourpeg/`. O repositório começa num commit novo, sem o histórico anterior. Está feito: o Pages está ligado em "GitHub Actions" e o endereço da página responde ([51896677260](https://github.com/edsuuu/hourpeg/actions/runs/51896677260)).
