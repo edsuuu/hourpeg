@@ -267,6 +267,7 @@ pre { max-width: 100%; padding: clamp(1.25rem, 2vw, 2rem); border-radius: 1.25re
     .booking-view::before { inset-block-start: 38%; background: linear-gradient(to top, var(--shade) 70%, transparent); }
     .console form { grid-template-columns: 1fr; gap: 0.9rem; }
     .choices { grid-template-columns: auto 1fr; gap: 0.9rem 2rem; align-items: center; }
+    .as-rival .choices { grid-template-columns: 1fr; gap: 0.6rem; }
     .reserve { display: flex; align-items: baseline; justify-content: center; align-content: center; min-height: 3.75rem; padding: 0.9rem; border-radius: 99rem; }
     .reserve span { font-size: 1.75rem; }
     .times .chip > span { min-height: 3.75rem; }
