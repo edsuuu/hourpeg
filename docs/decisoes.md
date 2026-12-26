@@ -254,3 +254,4 @@ O plano foi reprovado com 13 pontos. Todos procedem e foram corrigidos em `objet
 - **Desenha só quando algo se mexe.** Parada, a cena não gasta placa de vídeo. Em máquina lenta perde definição enquanto anda e o último quadro sai inteiro.
 - **Sem WebGL ou sem JavaScript, fotos da própria cena.** `scene-*.webp` saem de `node qa/page.mjs stills`. A reserva funciona sem WebGL, só com o formulário.
 - **`qa/page.mjs` confere a página nova** com mouse, toque, teclado e sem WebGL. `qa/site.mjs` ainda descreve a anterior.
+- **Special Gothic Expanded One nos títulos e Special Gothic no texto,** as duas OFL e em WOFF2, com a licença em `site/assets/special-gothic.txt`. O vinho laqueado, o rosa dos pinos, o laranja de quem visita e o azul do segundo cliente substituem a ficha antiga desta página no `DESIGN.md`, revogada pelo dono.
