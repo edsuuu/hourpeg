@@ -267,3 +267,11 @@ O plano foi reprovado com 13 pontos. Todos procedem e foram corrigidos em `objet
 - **A Special Gothic Expanded teve a altura de linha reduzida no arquivo** (de 1,30 para 1,00). O desenho das letras não mudou. A caixa invisível de cada linha passava por cima da vizinha.
 - **`qa/site.mjs` foi reescrito para a página nova.** Entram a reserva até o desfecho, sem WebGL, o contraste contra o que a cena desenha, em movimento e em cada passo, e a conta de desenhos com a cena parada. A página tem um tema só: cada largura roda uma vez no escuro com movimento e uma no claro com movimento reduzido, e as fotos `site-*-dark.jpg` saíram.
 - **No CI ele roda com `xvfb-run`.** Sem uma tela, mesmo virtual, o Firefox não abre WebGL e só a versão sem cena seria conferida.
+
+### Defeitos menores da revisão da página
+
+- **No desfecho as letras do nome sobem também na vista larga,** como já subiam em pé, e só voltam depois que o quadro fecha. Com você às 09:45 e Bruno às 17:00 elas caíam atrás do título.
+- **Sem WebGL, a foto do passo só aparece para a reserva que ela mostra** (corte com Lia, 09:45, e Bruno às 11:15). Com outra escolha fica só o fundo. Tirar foto de cada combinação não compensa: são mais de cem.
+- **`qa/site.mjs` tem job próprio no CI,** só com Node e só quando `site/`, `qa/` ou o workflow mudam, conferido com `git diff`. O Chromium roda em quatro partes, e largura nova em `qa/server.mjs` precisa entrar numa delas. Mudar um título do README não dispara o teste, embora ele confira os links da página para lá.
+- **O contraste contra a cena passou a ser medido nas seis larguras,** e não em quatro, inclusive no par 09:45 e 17:00. Achou dois cruzamentos de texto e pino que ninguém tinha medido: o parágrafo dos cinco minutos em 1920 por 900 px e o título da agenda em 1024 px. Nessas duas paradas o quadro ganhou altura mínima, e em janela mais larga que 16:9 o título dos cinco minutos segue a altura dela. Em 1440 por 900 px nada mudou. `scene-minutes.webp` não foi refeita: mostra os mesmos pinos, um pouco mais perto.
+- **As fotos do Chromium saem do CI como artefato do job,** guardado por sete dias, com `actions/upload-artifact`, a única action nova. Também entraram fotos em 1920 px, da agenda, da fila de celulares, da instalação e da página sem WebGL.
