@@ -10,6 +10,31 @@ Os nomes de comando, teste, roteiro e imagem são os de hoje, em inglês. As sa�
 
 Execução 51821783101, em 25/12/2026, no commit `7a108cc` da branch `work/ci`: 233 testes em SQLite e em MySQL 8.4, inclusive os 80 pedidos simultâneos, e 123 telas em cada um dos três navegadores, nas seis larguras. As duas execuções anteriores falharam, e as causas estão em `docs/decisoes.md`.
 
+## Página pública refeita
+
+Execução 51885293122, em 26/12/2026, no commit `e4069e0`. Os navegadores desenharam a cena pelo processador.
+
+| Comando | Resultado |
+|---|---|
+| `xvfb-run -a node qa/site.mjs chromium` | 35 aberturas sem falha, em 34 minutos |
+| `xvfb-run -a node qa/site.mjs firefox` | 31 aberturas sem falha, em 7 minutos |
+| `xvfb-run -a node qa/site.mjs webkit` | 31 aberturas sem falha, em 8 minutos |
+
+Depois disso só mudou a coluna do aviso da recusa nas janelas de menos de 1280 px. No commit `49cc763` (execução 51888966252), 768 e 1024 px foram repetidos nos três navegadores, sem falha; 320 e 375 px não.
+
+Defeitos menores da revisão: execução 51893181003, em 26/12/2026, no commit `e285b99`, com a página em job próprio. A anterior (51891332832) reprovou o contraste em 1024 e em 1920 px, larguras que ninguém tinha medido, e as duas foram corrigidas.
+
+| Job | Resultado |
+|---|---|
+| `site (chromium, 320 1024)` | 13 aberturas sem falha, em 15 minutos |
+| `site (chromium, 375 768)` | 13 aberturas sem falha, em 11 minutos |
+| `site (chromium, 1440)` | 7 aberturas sem falha, em 14 minutos |
+| `site (chromium, 1920)` | 7 aberturas sem falha, em 9 minutos |
+| `site (firefox)` | 31 aberturas sem falha, em 6 minutos |
+| `site (webkit)` | 31 aberturas sem falha, em 9 minutos |
+
+São as seis larguras com movimento, com movimento reduzido, pelo teclado, sem WebGL e sem JavaScript. O contraste contra a cena só foi medido no Chromium: em 320, 375, 768 e 1440 px na primeira vez e nas seis larguras nesta última, inclusive com você às 09:45 e Bruno às 17:00. `node qa/record.mjs` rodou no Linux (execução 51880367174) e as telas do cliente saíram iguais às de `site/assets`, comparadas a olho. Não testado: fluidez em celular e placa de vídeo de verdade, e leitor de tela.
+
 ## Troca do nome para hourpeg
 
 Feita pelo dev em 25/12/2026, depois das correções dos defeitos 11 a 14. O nome, o símbolo e as portas dos testes mudaram; a regra de negócio, não.

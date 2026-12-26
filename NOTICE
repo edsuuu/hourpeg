@@ -4,9 +4,14 @@ As versões exatas estão em composer.lock e package-lock.json.
 Arquivos de terceiros guardados no repositório
 
 - Fonte Gabarito, (c) The Gabarito Project Authors, SIL Open Font License 1.1.
-  Cópia em site/assets/gabarito.woff2; licença em site/assets/gabarito.txt e public/licenses/gabarito.txt.
+  Vem do npm; licença em public/licenses/gabarito.txt.
 - Fonte Inter, (c) The Inter Project Authors, SIL Open Font License 1.1.
-  Cópia em site/assets/inter.woff2; licença em site/assets/inter.txt e public/licenses/inter.txt.
+  Vem do npm; licença em public/licenses/inter.txt.
+- Fontes Special Gothic e Special Gothic Expanded One, (c) The Special Gothic Project Authors, SIL Open Font
+  License 1.1. Cópias em site/assets/special-gothic*.woff2, a Expanded com a altura de linha reduzida; licença em
+  site/assets/special-gothic.txt.
+- Three.js 0.180.0, (c) Three.js Authors, MIT.
+  Cópia em site/assets/three.*.min.js; licença em site/assets/three.txt.
 - public/vendor/log-viewer: arquivos publicados pelo pacote opcodesio/log-viewer, MIT.
 - Arquivos iniciais do esqueleto do Laravel, (c) Taylor Otwell, MIT.
 

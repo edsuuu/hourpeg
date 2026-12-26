@@ -6,8 +6,8 @@ import { chooseDay } from './public.mjs';
 import { openContext, root, withProduct } from './server.mjs';
 
 /*
- * Grava site/assets com o produto rodando: o celular do segundo cliente, que perde o horário, e a agenda do dia nos
- * dois temas. Só o WebKit escreve a data do campo no idioma da página. O roteiro não rola a tela por conta própria:
+ * Grava site/assets com o produto rodando: o celular do segundo cliente, que perde o horário, as cinco telas de quem
+ * reserva e a agenda do dia. As imagens paradas da cena (scene-*.webp) não saem daqui. Só o WebKit escreve a data do campo no idioma da página. O roteiro não rola a tela por conta própria:
  * cada foto é o que a pessoa vê ao chegar ali.
  */
 const assets = join(root, 'site/assets');
@@ -16,11 +16,20 @@ const PROFESSIONAL = 'Lia Prado';
 const PHONE = { viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce', colorScheme: 'dark' };
 const NAME = 'second-customer';
 
-async function openTimes(page, tools) {
+const webp = (from, name) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', from, '-c:v', 'libwebp', '-quality', '82', join(assets, `${name}.webp`)], { stdio: 'inherit' });
+
+async function openTimes(page, tools, look = async () => {}) {
     await page.goto(tools.url('studio', '/c/agendar'));
+    await look('service');
     await page.getByRole('button', { name: /^Corte/ }).click();
+    await page.getByRole('button', { name: PROFESSIONAL }).waitFor();
+    await look('professional');
     await page.getByRole('button', { name: PROFESSIONAL }).click();
+    await page.getByRole('heading', { name: 'Que dia?' }).waitFor();
+    await look('day');
     await chooseDay(page, tools.scenario);
+    await page.getByRole('button', { name: TIME, exact: true }).waitFor();
+    await look('time');
 }
 
 async function fill(page, name, phone, email) {
@@ -70,12 +79,23 @@ async function record({ browser, ...tools }, folder) {
     await shoot(1.5);
 
     // Enquanto isso, a primeira cliente fica com o horário.
-    const first = await open(PHONE);
-    await openTimes(first, tools);
+    const first = await open({ ...PHONE, viewport: { width: 375, height: 812 }, colorScheme: 'light' });
+    const look = async (step) => {
+        await first.evaluate(() => {
+            document.activeElement?.blur();
+
+            return document.fonts.ready;
+        });
+        const path = join(folder, `client-${step}.png`);
+        await first.screenshot({ path, fullPage: true });
+        webp(path, `client-${step}`);
+    };
+    await openTimes(first, tools, look);
     await first.getByRole('button', { name: TIME, exact: true }).click();
     await fill(first, 'Marina Costa', '(11) 90000-0003', 'marina@example.com');
     await confirm(first).click();
     await first.getByRole('heading', { name: 'Horário reservado' }).waitFor();
+    await look('booked');
 
     await tap(second.getByRole('button', { name: TIME, exact: true }));
     await second.getByRole('heading', { name: 'Seus dados', exact: true }).waitFor();
@@ -88,15 +108,16 @@ async function record({ browser, ...tools }, folder) {
     // A capa é o fim da história: o aviso na tela de quem perdeu o horário.
     copyFileSync(join(folder, frames.at(-1).frame), join(assets, `${NAME}.png`));
 
-    for (const [name, viewport] of [['agenda', { width: 1024, height: 756 }], ['agenda-phone', { width: 375, height: 667 }]]) {
-        for (const colorScheme of ['light', 'dark']) {
-            const agenda = await open({ viewport, deviceScaleFactor: 2, reducedMotion: 'reduce', colorScheme });
-            await signIn(agenda, tools.url, 'studio');
-            await agenda.goto(tools.url('studio', `/agenda?dia=${tools.scenario.date}`));
-            await agenda.getByRole('link', { name: /Marina Costa/ }).waitFor();
-            await agenda.evaluate(() => document.fonts.ready);
-            await agenda.screenshot({ path: join(assets, `${name}-${colorScheme}.png`) });
-        }
+    // agenda-light.png é a do README; as outras duas são da página.
+    for (const [name, viewport] of [['agenda-light', { width: 1024, height: 756 }], ['agenda', { width: 1440, height: 1000 }], ['agenda-phone', { width: 375, height: 667 }]]) {
+        const agenda = await open({ viewport, deviceScaleFactor: 2, reducedMotion: 'reduce', colorScheme: 'light' });
+        await signIn(agenda, tools.url, 'studio');
+        await agenda.goto(tools.url('studio', `/agenda?dia=${tools.scenario.date}`));
+        await agenda.getByRole('link', { name: /Marina Costa/ }).waitFor();
+        await agenda.evaluate(() => document.fonts.ready);
+        const path = join(name === 'agenda-light' ? assets : folder, `${name}.png`);
+        await agenda.screenshot({ path });
+        if (name !== 'agenda-light') webp(path, name);
     }
 
     const found = opened.flatMap(({ problems }) => problems);

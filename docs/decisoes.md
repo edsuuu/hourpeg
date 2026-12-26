@@ -246,3 +246,32 @@ O plano foi reprovado com 13 pontos. Todos procedem e foram corrigidos em `objet
 - **No horário estreito da agenda o telefone diminui até caber,** de 14 para 12,7 px no pior caso (janela de 320 px com barra). Ele continua sem quebrar linha.
 - **O roteiro do expediente espera o Livewire ligar o formulário.** Na segunda execução, o Chromium em 1024 px não achou o aviso de salvo. O roteiro clicava logo depois de trocar de tela, e o que é enviado antes de o formulário ligar se perde.
 - **Um envio novo apaga o "Alteração salva." anterior.** Sem isso, um campo recusado em menos de 4 segundos aparecia junto com o aviso de sucesso.
+
+## 2026-12-25, página pública refeita
+
+- **O painel no lugar da coluna de celular.** A página anterior era uma coluna de 500 px no computador e não dizia o que era o produto. A nova é uma cena em Three.js: um furo a cada 5 minutos, uma reserva é um pino com um dente por furo, e o pino do segundo cliente bate e fica em cima. É a regra do banco em objeto.
+- **Só o Three.js 0.180.0, sem GSAP nem Lenis.** A câmera é uma interpolação entre paradas ligada à rolagem nativa. A 0.180.0 ainda traz o arquivo `.min.js` pronto no npm e a sombra é um trecho de GLSL trocável; as mais novas não servem sem build.
+- **Desenha só quando algo se mexe.** Parada, a cena não gasta placa de vídeo. Em máquina lenta perde definição enquanto anda e o último quadro sai inteiro.
+- **Sem WebGL ou sem JavaScript, fotos da própria cena.** A reserva funciona sem WebGL, com uma foto para cada passo. As fotos (`scene-*.webp`) foram tiradas com o texto da página escondido; quem mudar a cena precisa tirar outras.
+- **Special Gothic Expanded One nos títulos e Special Gothic no texto,** as duas OFL e em WOFF2, com a licença em `site/assets/special-gothic.txt`. O vinho laqueado, o rosa dos pinos, o laranja de quem visita e o azul do segundo cliente substituem a ficha antiga desta página no `DESIGN.md`, revogada pelo dono.
+
+### Acabamento da página
+
+- **A demonstração fica presa por mais de uma tela.** Quem rola de 0,75 em 0,75 de janela passa por ela inteira. O formulário em uso nunca fica transparente.
+- **A recusa é o ponto alto:** o painel passa de vinho para azul, a palavra ocupa a largura e o aviso é o do produto. Depois Bruno escolhe outro horário, e o pino dele fica ao lado do seu.
+- **As telas do cliente passam na horizontal,** cinco, do serviço à reserva. A agenda começa colada na reserva de Marina e abre até a largura toda. As telas saem de `qa/record.mjs`, com o produto rodando.
+- **O texto some enquanto a câmera viaja.** O nome sai de cena nas seções do meio, e os pinos da gravação sobem na velocidade da rolagem. Sem isso, texto rosa cruzava peça rosa.
+- **O vídeo tem um botão só,** no lugar da barra do navegador, que cobria a recusa. Sem JavaScript a barra volta. Ele não toca sozinho.
+- **Em tela de toque a cena usa menos amostras** de sombra e de desfoque e até 1,25 ponto por pixel; no resto, até 1,5.
+- **A faixa lisa de 112 px das fotos de rolagem era da captura.** Fotografada durante a rolagem, a parada tem 111 linhas lisas no alto; a mesma parada, depois de a cena parar, tem zero. O topo da tela de desenho ficou em 0 em todas.
+- **A Special Gothic Expanded teve a altura de linha reduzida no arquivo** (de 1,30 para 1,00). O desenho das letras não mudou. A caixa invisível de cada linha passava por cima da vizinha.
+- **`qa/site.mjs` foi reescrito para a página nova.** Entram a reserva até o desfecho, sem WebGL, o contraste contra o que a cena desenha, em movimento e em cada passo, e a conta de desenhos com a cena parada. A página tem um tema só: cada largura roda uma vez no escuro com movimento e uma no claro com movimento reduzido, e as fotos `site-*-dark.jpg` saíram.
+- **No CI ele roda com `xvfb-run`.** Sem uma tela, mesmo virtual, o Firefox não abre WebGL e só a versão sem cena seria conferida.
+
+### Defeitos menores da revisão da página
+
+- **No desfecho as letras do nome sobem também na vista larga,** como já subiam em pé, e só voltam depois que o quadro fecha. Com você às 09:45 e Bruno às 17:00 elas caíam atrás do título.
+- **Sem WebGL, a foto do passo só aparece para a reserva que ela mostra** (corte com Lia, 09:45, e Bruno às 11:15). Com outra escolha fica só o fundo. Tirar foto de cada combinação não compensa: são mais de cem.
+- **`qa/site.mjs` tem job próprio no CI,** só com Node e só quando `site/`, `qa/` ou o workflow mudam, conferido com `git diff`. O Chromium roda em quatro partes, e largura nova em `qa/server.mjs` precisa entrar numa delas. Mudar um título do README não dispara o teste, embora ele confira os links da página para lá.
+- **O contraste contra a cena passou a ser medido nas seis larguras,** e não em quatro, inclusive no par 09:45 e 17:00. Achou dois cruzamentos de texto e pino que ninguém tinha medido: o parágrafo dos cinco minutos em 1920 por 900 px e o título da agenda em 1024 px. Nessas duas paradas o quadro ganhou altura mínima, e em janela mais larga que 16:9 o título dos cinco minutos segue a altura dela. Em 1440 por 900 px nada mudou. `scene-minutes.webp` não foi refeita: mostra os mesmos pinos, um pouco mais perto.
+- **As fotos do Chromium saem do CI como artefato do job,** guardado por sete dias, com `actions/upload-artifact`, a única action nova. Também entraram fotos em 1920 px, da agenda, da fila de celulares, da instalação e da página sem WebGL.

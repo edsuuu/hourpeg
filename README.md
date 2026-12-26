@@ -218,11 +218,11 @@ node qa/keyboard.mjs    # teclado, foco, voltar do navegador e movimento reduzid
 
 Sem parâmetro, rodam os três navegadores em 320, 375, 768, 1024, 1440 e 1920 px. Para rodar só uma parte, em qualquer ordem: `node qa/screens.mjs panel firefox 375`, ou `SCREEN=agenda node qa/screens.mjs webkit 768`. Os prints de 375, 768 e 1440 px no Chromium, claro e escuro, vão para `docs/evidencias/design`.
 
-A página do projeto (`site/`) é HTML, CSS e um script, sem build:
+A página do projeto (`site/`) é HTML, CSS e módulos JavaScript, com o Three.js guardado em `site/assets`. Não tem build nem pedido a outro domínio:
 
 ```bash
-node qa/site.mjs      # confere a página e a reserva de exemplo; aceita navegador e largura
-node qa/record.mjs    # regrava prints e vídeo com o produto rodando; precisa de ffmpeg
+node qa/site.mjs      # confere a página, a reserva de exemplo e a cena 3D; aceita navegador e largura
+node qa/record.mjs    # regrava telas e vídeo com o produto rodando; precisa de ffmpeg
 ```
 
 Veja [CONTRIBUTING.md](CONTRIBUTING.md) e as [primeiras tarefas](docs/primeiras-tarefas.md). Falha de segurança vai por [SECURITY.md](SECURITY.md), não por issue pública.

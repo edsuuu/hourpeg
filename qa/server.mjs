@@ -38,7 +38,7 @@ let home;
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => process.exit(1));
 
 /** No macOS o Firefox só abre se puder criar a pasta de perfil: os navegadores ganham uma pasta pessoal só desta execução. */
-export function launch(engine) {
+export function launch(engine, options = {}) {
     if (!home) {
         mkdirSync(join(root, 'storage/framework/testing'), { recursive: true });
         home = mkdtempSync(join(root, 'storage/framework/testing/home-'));
@@ -53,7 +53,7 @@ export function launch(engine) {
         });
     }
 
-    return ENGINES[engine].launch({ env: { ...process.env, CFFIXED_USER_HOME: home } });
+    return ENGINES[engine].launch({ ...options, env: { ...process.env, CFFIXED_USER_HOME: home } });
 }
 
 function isFree(port) {

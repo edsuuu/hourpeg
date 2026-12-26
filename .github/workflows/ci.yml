@@ -101,4 +101,50 @@ jobs:
       # Sem largura no comando, cada roteiro abre 320, 375, 768, 1024, 1440 e 1920 px.
       - run: node qa/screens.mjs ${{ matrix.engine }}
       - run: node qa/keyboard.mjs ${{ matrix.engine }}
-      - run: node qa/site.mjs ${{ matrix.engine }}
+
+  site-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # Num PR, HEAD é a junção com a main e HEAD^1 é a main. Se o git não achar a base, o teste roda.
+      - id: diff
+        env:
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+        run: git diff --quiet "$BASE" HEAD -- site qa .github/workflows/ci.yml || echo changed=true >> "$GITHUB_OUTPUT"
+
+  site:
+    needs: site-changes
+    if: needs.site-changes.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # O Chromium mede também o contraste contra a cena e leva mais tempo: as seis larguras vão em quatro partes.
+        include:
+          - { engine: chromium, widths: 320 1024 }
+          - { engine: chromium, widths: 375 768 }
+          - { engine: chromium, widths: 1440 }
+          - { engine: chromium, widths: 1920 }
+          - { engine: firefox }
+          - { engine: webkit }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps ${{ matrix.engine }}
+      # O Firefox só desenha WebGL com uma tela, mesmo virtual.
+      - run: xvfb-run -a node qa/site.mjs ${{ matrix.engine }} ${{ matrix.widths }}
+      - if: ${{ !cancelled() && matrix.engine == 'chromium' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site ${{ matrix.widths }}
+          path: docs/evidencias/design/site-*.jpg
+          retention-days: 7
