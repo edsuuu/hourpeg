@@ -246,3 +246,11 @@ O plano foi reprovado com 13 pontos. Todos procedem e foram corrigidos em `objet
 - **No horário estreito da agenda o telefone diminui até caber,** de 14 para 12,7 px no pior caso (janela de 320 px com barra). Ele continua sem quebrar linha.
 - **O roteiro do expediente espera o Livewire ligar o formulário.** Na segunda execução, o Chromium em 1024 px não achou o aviso de salvo. O roteiro clicava logo depois de trocar de tela, e o que é enviado antes de o formulário ligar se perde.
 - **Um envio novo apaga o "Alteração salva." anterior.** Sem isso, um campo recusado em menos de 4 segundos aparecia junto com o aviso de sucesso.
+
+## 2026-12-25, página pública refeita
+
+- **O painel no lugar da coluna de celular.** A página anterior era uma coluna de 500 px no computador e não dizia o que era o produto. A nova é uma cena em Three.js: um furo a cada 5 minutos, uma reserva é um pino com um dente por furo, e o pino do segundo cliente bate e fica em cima. É a regra do banco em objeto.
+- **Só o Three.js 0.180.0, sem GSAP nem Lenis.** A câmera é uma interpolação entre paradas ligada à rolagem nativa. A 0.180.0 ainda traz o arquivo `.min.js` pronto no npm e a sombra é um trecho de GLSL trocável; as mais novas não servem sem build.
+- **Desenha só quando algo se mexe.** Parada, a cena não gasta placa de vídeo. Em máquina lenta perde definição enquanto anda e o último quadro sai inteiro.
+- **Sem WebGL ou sem JavaScript, fotos da própria cena.** `scene-*.webp` saem de `node qa/page.mjs stills`. A reserva funciona sem WebGL, só com o formulário.
+- **`qa/page.mjs` confere a página nova** com mouse, toque, teclado e sem WebGL. `qa/site.mjs` ainda descreve a anterior.

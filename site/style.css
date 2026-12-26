@@ -26,7 +26,7 @@
 
 * { box-sizing: border-box; margin: 0; }
 
-html { background: var(--lacquer); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { font-size: clamp(100%, 0.55vw + 8px, 125%); background: var(--lacquer); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 
 body {
     color: var(--blush);
@@ -109,7 +109,7 @@ html:not(.js) .booking { background: url('assets/scene-refused.webp') 50% 40% / 
 .booking::after { content: ''; position: absolute; inset: 0 0 62%; background: linear-gradient(to bottom, rgb(58 5 18 / 0.7) 20%, transparent); pointer-events: none; }
 .booking > * { position: relative; z-index: 1; }
 .booking-title { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.5rem 2rem; }
-.booking-title p { max-width: 20em; }
+.booking-title p { max-width: none; }
 .console form { display: grid; grid-template-columns: auto auto 1fr; gap: 1.25rem clamp(1.5rem, 3vw, 3.5rem); align-items: end; }
 .console { min-height: 13rem; display: grid; align-items: end; }
 fieldset { border: 0; padding: 0; min-width: 0; }
@@ -143,6 +143,7 @@ legend { padding: 0 0 0.5rem; font-weight: 600; }
 
 .proof { min-height: 100svh; display: grid; grid-template-columns: auto 1fr; gap: 2rem clamp(2.5rem, 8vw, 10rem); align-items: center; padding: 6rem var(--edge); }
 video { display: block; width: min(38vw, 84svh * 9 / 16, 34rem); height: auto; aspect-ratio: 9 / 16; border-radius: 1.75rem; background: #071226; box-shadow: 0 3rem 6rem rgb(30 0 8 / 0.6), 0 0.5rem 1.25rem rgb(30 0 8 / 0.45); }
+.proof > div { padding-bottom: 12svh; }
 .proof p { margin-top: 1.5rem; }
 .proof a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
@@ -165,6 +166,7 @@ pre { max-width: 100%; padding: clamp(1.25rem, 2.4vw, 2.25rem); border-radius: 1
 }
 
 @media (width < 62rem) {
+    .booking::before { inset-block-start: 38%; background: linear-gradient(to top, rgb(58 5 18 / 0.96) 68%, transparent); }
     .console form { grid-template-columns: 1fr; gap: 0.75rem; }
     .console .hours { grid-row: auto; }
     .console form > .button { justify-self: stretch; }
@@ -182,6 +184,7 @@ pre { max-width: 100%; padding: clamp(1.25rem, 2.4vw, 2.25rem); border-radius: 1
     .chips { display: grid; grid-auto-flow: column; }
     .chips .chip > span { padding: 0 0.4rem; }
     .proof { grid-template-columns: 1fr; padding-block: 4rem; }
+    .proof > div { padding-bottom: 0; }
     video { order: 1; width: min(100%, 24rem); margin-inline: auto; }
     .agenda { padding-block: 4rem; }
     .agenda ul { grid-template-columns: 1fr; gap: 1rem; }
