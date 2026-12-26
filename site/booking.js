@@ -36,6 +36,13 @@ function drawTimes(name, others) {
     }).join('');
 }
 
+/** As fotos que entram no lugar da cena mostram um corte com Lia às 09:45 e, no fim, Bruno às 11:15. */
+function isPictured() {
+    const { stage, time, length, professional, rivalTime } = booking;
+
+    return time === '09:45' && length === 45 && professional === 'Lia Prado' && (stage !== 'settled' || rivalTime === '11:15');
+}
+
 function draw() {
     const words = {
         time: booking.time,
@@ -48,6 +55,7 @@ function draw() {
     for (const element of all('[data-word]')) element.textContent = words[element.dataset.word];
     for (const element of all('[data-panel]')) element.hidden = element.dataset.panel !== booking.stage;
     find('.booking').dataset.stage = booking.stage;
+    find('.booking').toggleAttribute('data-unpictured', !isPictured());
     find('#book').textContent = TITLES[booking.stage];
     document.dispatchEvent(new CustomEvent('booking'));
 }

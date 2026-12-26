@@ -12,7 +12,8 @@ const evidence = join(root, 'docs/evidencias/design');
 const REPOSITORY = 'https://github.com/edsuuu/hourpeg';
 const PRODUCT = 'hourpeg';
 const { engines, widths } = selection();
-const VISIT_SECONDS = 600;
+const VISIT_SECONDS = 900;
+const PHOTO_WIDTHS = [...EVIDENCE_WIDTHS, 1920];
 const REFUSAL = 'Esse horário acabou de ser reservado. Escolha outro.';
 // Sem placa de vídeo, o Chromium e o Firefox só desenham WebGL se forem autorizados a usar o processador.
 const GL = {
@@ -153,6 +154,42 @@ async function book(page, press, look = async () => []) {
     return problems;
 }
 
+/** O mesmo caminho para um par de horários, pelos nomes dos botões. */
+async function bookPair(page, time, rivalTime, look) {
+    const problems = [];
+    const submit = async (name, step) => {
+        await page.getByRole('button', { name, exact: true }).click();
+        await rest(page);
+        problems.push(...(await look(step)));
+    };
+    await toBooking(page);
+    await page.locator(`[name="time"][value="${time}"]`).click();
+    await submit(`Reservar ${time}`, 'booked');
+    await submit(`Reservar ${time} como Bruno`, 'refused');
+    await page.locator(`[name="rivalTime"][value="${rivalTime}"]`).click();
+    await submit(`Reservar ${rivalTime}`, 'settled');
+
+    return problems;
+}
+
+/** Celulares do mesmo tamanho e agenda ampliada de borda a borda. As fotos são destas paradas e do fim da página. */
+async function inspectProduct(page, photograph) {
+    const problems = [];
+    const topOf = (selector) => page.locator(selector).evaluate((element) => element.getBoundingClientRect().top + scrollY);
+    const phones = await page.locator('.phone').evaluateAll((elements) => elements.map((element) => element.offsetWidth));
+    if (Math.max(...phones) - Math.min(...phones) > 1) problems.push(`phones of different widths: ${phones.join(', ')}`);
+    await scrollTo(page, await topOf('.path'));
+    await photograph('site-path');
+    await scrollTo(page, await topOf('.agenda-stage'));
+    await photograph('site-agenda');
+    const { left, right, width } = await page.locator('.sheet').evaluate((sheet) => ({ ...sheet.getBoundingClientRect().toJSON(), width: document.documentElement.clientWidth }));
+    if (left > 1 || right < width - 1) problems.push(`the agenda goes from ${left} to ${right} of ${width} px`);
+    await scrollTo(page, await page.evaluate(() => document.documentElement.scrollHeight));
+    await photograph('site-install');
+
+    return problems;
+}
+
 /** Quem rola de 0,75 em 0,75 de janela passa pela demonstração inteira, comece de onde começar. */
 async function inspectScroll(page) {
     const { top, bottom, height } = await page.locator('.booking').evaluate((section) => ({ top: section.offsetTop, bottom: section.offsetTop + section.offsetHeight, height: innerHeight }));
@@ -224,7 +261,7 @@ async function measureContrast(page) {
 }
 
 /** O contraste no meio do movimento, de meia em meia janela, e em cada passo da reserva. */
-async function inspectContrast(page) {
+async function inspectContrast(page, photograph) {
     const problems = new Set();
     await page.addStyleTag({ content: '.measuring main * { -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; }' });
     const { total, step } = await page.evaluate(() => ({ total: document.documentElement.scrollHeight - innerHeight, step: innerHeight * 0.5 }));
@@ -234,7 +271,13 @@ async function inspectContrast(page) {
         for (const problem of await measureContrast(page)) problems.add(`${problem} at ${Math.round(top)} px`);
     }
 
-    return [...problems, ...(await book(page, (locator) => locator.click(), async (stage) => (await measureContrast(page)).map((problem) => `${stage}: ${problem}`)))];
+    const look = async (stage) => (await measureContrast(page)).map((problem) => `${stage}: ${problem}`);
+    const booked = await book(page, (locator) => locator.click(), look);
+    // O par mais distante é o que mais abre o quadro.
+    const apart = await bookPair(page, '09:45', '17:00', look);
+    await photograph('site-settled-apart');
+
+    return [...problems, ...booked, ...apart.map((problem) => `09:45 and 17:00: ${problem}`)];
 }
 
 /** Parada ou coberta, a cena não desenha; e nunca passa de 1,5 ponto por pixel. */
@@ -381,26 +424,31 @@ try {
         const minimumTarget = (width) => (width < 1024 ? 44 : 24);
         for (const width of widths) {
             const viewport = { width, height: width < 768 ? 812 : 900 };
+            const photograph = (page, name) => engine === 'chromium' && PHOTO_WIDTHS.includes(width)
+                && page.screenshot({ path: join(evidence, `${name}-${width}.jpg`), type: 'jpeg', quality: 82, timeout: 90_000 });
             for (const [colorScheme, reducedMotion] of [['dark', 'no-preference'], ['light', 'reduce']]) {
                 const label = `${engine} ${width} ${colorScheme} ${reducedMotion}`;
-                const photograph = (page, name) => engine === 'chromium' && reducedMotion !== 'reduce' && EVIDENCE_WIDTHS.includes(width)
-                    && page.screenshot({ path: join(evidence, `${name}-${width}.jpg`), type: 'jpeg', quality: 82, timeout: 90_000 });
+                const isMoving = reducedMotion !== 'reduce';
                 const check = async (page) => {
                     const found = [...(await audit(page, label)), ...(await inspect(page, minimumTarget(width)))];
                     const moved = await page.evaluate(() => globalThis.moved ?? []);
 
                     return moved.length ? [...found, `animation with reduced motion: ${moved.join(', ')}`] : found;
                 };
-                await visit(browser, label, { viewport, colorScheme, reducedMotion, hasTouch: width < 768, script: reducedMotion === 'reduce' && NOTE_MOTION }, async (page) => {
-                    await photograph(page, 'site');
+                await visit(browser, label, { viewport, colorScheme, reducedMotion, hasTouch: width < 768, script: !isMoving && NOTE_MOTION }, async (page) => {
+                    if (isMoving) await photograph(page, 'site');
                     const problems = [...(await check(page)), ...(await inspectVideo(page))];
                     const press = (locator) => (width < 768 ? locator.tap() : locator.click());
 
                     return [...problems, ...(await book(page, press, async (step) => {
-                        await photograph(page, `site-${step}`);
+                        if (isMoving) await photograph(page, `site-${step}`);
 
                         return (await check(page)).map((problem) => `${step}: ${problem}`);
-                    })), ...(await inspectScroll(page))];
+                    })), ...(await inspectScroll(page)), ...(await inspectProduct(page, async (name) => {
+                        // Com movimento reduzido só a fila de celulares muda de desenho.
+                        if (isMoving) await photograph(page, name);
+                        else if (name === 'site-path') await photograph(page, `${name}-reduced`);
+                    }))];
                 });
             }
             await visit(browser, `${engine} ${width} keyboard`, { viewport, reducedMotion: 'reduce' }, async (page) => [
@@ -413,10 +461,24 @@ try {
             ]);
             await visit(browser, `${engine} ${width} without WebGL`, { viewport, script: WITHOUT_WEBGL }, async (page) => {
                 const problems = await inspect(page, minimumTarget(width));
-                const picture = () => page.locator('.booking-view').evaluate((element) => getComputedStyle(element, '::before').backgroundImage);
-                if (!(await page.locator('.still img').isVisible())) problems.push('no picture in place of the scene');
+                // A foto mostra 09:45 e 11:15: com outra escolha ela sai, para não contradizer o texto.
+                const expectPicture = async (step, isExpected) => {
+                    const picture = await page.locator('.booking-view').evaluate((element) => {
+                        const { display, backgroundImage } = getComputedStyle(element, '::before');
 
-                return [...problems, ...(await book(page, (locator) => locator.click(), async (step) => ((await picture()).includes(`scene-${step}.webp`) ? [] : [`${step}: no picture of the pegs`])))];
+                        return display === 'none' ? '' : backgroundImage;
+                    });
+
+                    return picture.includes(`scene-${step}.webp`) === isExpected ? [] : [`${step}: ${isExpected ? 'no picture of the pegs' : 'the picture shows another booking'}`];
+                };
+                if (!(await page.locator('.still img').isVisible())) problems.push('no picture in place of the scene');
+                problems.push(...(await expectPicture('choosing', true)), ...(await book(page, (locator) => locator.click(), async (step) => {
+                    await photograph(page, `site-no-webgl-${step}`);
+
+                    return expectPicture(step, false);
+                })));
+
+                return [...problems, ...(await bookPair(page, '09:45', '11:15', (step) => expectPicture(step, true)))];
             });
             await visit(browser, `${engine} ${width} without JavaScript`, { viewport, javaScriptEnabled: false }, async (page) => {
                 const problems = await inspect(page, minimumTarget(width));
@@ -426,13 +488,9 @@ try {
 
                 return problems;
             });
+            if (engine === 'chromium') await visit(browser, `${engine} ${width} contrast in motion`, { viewport }, (page) => inspectContrast(page, (name) => photograph(page, name)));
         }
         await visit(browser, `${engine} scene`, { viewport: { width: 1024, height: 700 }, deviceScaleFactor: 3, script: COUNT_DRAWS }, inspectScene);
-        if (engine === 'chromium') {
-            for (const width of widths.filter((width) => width === 320 || EVIDENCE_WIDTHS.includes(width))) {
-                await visit(browser, `${engine} ${width} contrast in motion`, { viewport: { width, height: width < 768 ? 812 : 900 } }, inspectContrast);
-            }
-        }
         await browser.close();
     }
 } finally {

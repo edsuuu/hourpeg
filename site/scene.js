@@ -643,8 +643,10 @@ function aim() {
     paint(mix((shot) => shot.tint));
     // Longe do nome, as letras saem do quadro: rosa sobre rosa apagava o texto da página.
     const hasWord = progress < PATH + 0.4 || progress > AGENDA + 1.4;
-    // Em pé o texto da seção seguinte fica onde estava o nome, então as letras saem por cima.
-    const rise = world.name === 'tall' && progress < PATH ? smooth(clamp(progress * 1.6, 0, 1)) * 70 : 0;
+    // Em pé o texto da seção seguinte fica onde estava o nome, então as letras saem por cima. Na vista larga, só
+    // no desfecho e enquanto o quadro está mais aberto que na escolha (50): o nome cairia atrás do título.
+    const isCrossing = world.name === 'tall' || booking.stage === 'settled' || moment.width > 51;
+    const rise = isCrossing && progress < PATH ? smooth(clamp(progress * 1.6, 0, 1)) * 70 : 0;
     for (const piece of world.word.letters) piece.position.y = piece.userData.y + rise;
     for (const piece of [...world.word.letters, world.word.plane]) piece.visible = hasWord && rise < 70;
 
