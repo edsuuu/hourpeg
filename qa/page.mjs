@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core';
 
 const folder = join(import.meta.dirname, '../site');
 const out = join(import.meta.dirname, '../shots');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webm': 'video/webm', '.mp4': 'video/mp4', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.webm': 'video/webm', '.mp4': 'video/mp4', '.woff2': 'font/woff2' };
 mkdirSync(out, { recursive: true });
 const server = createServer((request, response) => {
     const path = new URL(request.url, 'http://localhost').pathname;
@@ -27,14 +27,14 @@ const CASES = {
         await toBooking(page);
         await shoot(page, 'mouse-1-choosing');
         await page.mouse.move(900, 380, { steps: 4 });
-        await page.waitForTimeout(2500);
+        await still(page);
         await shoot(page, 'mouse-2-preview');
         await page.mouse.click(900, 380);
-        await page.waitForTimeout(2500);
+        await still(page);
         assert.match(await page.locator('[data-stage="booked"] h3').innerText(), /^\d\d:\d\d é seu$/, 'a click on the board books');
         await shoot(page, 'mouse-3-booked');
         await page.locator('[data-rival]').click();
-        await page.waitForTimeout(6000);
+        await still(page);
         assert.equal(await page.locator('[data-stage="refused"] h3').innerText(), REFUSED);
         await shoot(page, 'mouse-4-refused');
     },
@@ -45,10 +45,10 @@ const CASES = {
         await page.getByText('Caio Nunes').first().tap();
         await page.getByText('Barba, 30 min').tap();
         await page.getByRole('button', { name: /^Reservar/ }).tap();
-        await page.waitForTimeout(3000);
+        await still(page);
         await shoot(page, 'touch-2-booked');
         await page.locator('[data-rival]').tap();
-        await page.waitForTimeout(6000);
+        await still(page);
         assert.equal(await page.locator('[data-stage="refused"] h3').innerText(), REFUSED);
         await shoot(page, 'touch-3-refused');
         await page.locator('[data-stage="refused"] [data-again]').tap();
@@ -67,7 +67,7 @@ const CASES = {
         await page.keyboard.press('Enter');
         assert.equal(await page.locator('[data-stage="booked"] h3').innerText(), `${time} é seu`);
         await page.keyboard.press('Tab');
-        await page.waitForTimeout(2500);
+        await still(page);
         await shoot(page, 'keyboard-1-rival');
         await page.keyboard.press('Enter');
         assert.equal(await page.locator('[data-stage="refused"] h3').innerText(), REFUSED);
@@ -89,7 +89,7 @@ const CASES = {
         for (const [name, viewport] of [['desktop', { width: 1920, height: 1080 }], ['phone', { width: 750, height: 1624 }]]) {
             const page = await open({ viewport });
             await page.addStyleTag({ content: 'main { visibility: hidden; }' });
-            await page.waitForTimeout(9000);
+            await still(page);
             await page.screenshot({ path: join(out, `scene-${name}.png`) });
         }
     },
@@ -97,7 +97,14 @@ const CASES = {
 
 async function toBooking(page) {
     await page.evaluate(() => scrollTo({ top: document.querySelector('.booking').offsetTop, behavior: 'instant' }));
-    await page.waitForTimeout(7000);
+    await still(page);
+}
+
+// Espera a cena parar: a máquina do GitHub desenha sem placa de vídeo.
+async function still(page) {
+    await page.waitForTimeout(500);
+    await page.waitForFunction(() => !document.documentElement.classList.contains('scene') || document.documentElement.classList.contains('ready') && !document.querySelector('.stage').hasAttribute('data-moving'), null, { timeout: 90000, polling: 300 });
+    await page.waitForTimeout(500);
 }
 
 const shoot = (page, name) => page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 85 });
@@ -112,7 +119,7 @@ for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys
         page.on('console', (message) => message.type() === 'error' && console.log(`${name} console: ${message.text()}`));
         page.on('pageerror', (error) => { failures++; console.log(`${name} script: ${error.message}`); });
         await page.goto('http://127.0.0.1:4801/');
-        await page.waitForTimeout(6000);
+        await still(page);
 
         return page;
     };

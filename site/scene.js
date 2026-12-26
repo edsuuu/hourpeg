@@ -3,12 +3,12 @@ import * as THREE from './assets/three.module.min.js';
 import { DAY, OPENS, booking, choose, freeTimes, minutes, reserve } from './booking.js';
 import { GLYPHS } from './glyphs.js';
 
-const COLORS = { panel: 0x7d1029, wall: 0x5a0c1d, closed: 0x4a0716, blush: 0xf6c3c9, mine: 0xff7a12, rival: 0x86c8f2, ink: 0x3a0512, steel: 0xd9d6d6 };
+const COLORS = { panel: 0x760d26, wall: 0x560a1b, closed: 0x3d0512, blush: 0xffd3d0, mine: 0xff7a12, rival: 0x86c8f2, ink: 0x3a0512, steel: 0xd9d6d6 };
 const CAP = { width: 2.3, height: 1.25 };
 const PIN = { radius: 0.21, length: 1.7 };
 const LAYOUTS = {
-    wide: { board: [-74, -64, 74, 42], word: [['hourpeg', 13]], size: [112, 'hourpeg'], holes: [-72, 6, 72, 36], tracks: [-20, -29.5] },
-    tall: { board: [-74, -104, 74, 76], word: [['hour', 41], ['peg', 18]], size: [63, 'hour'], holes: [-72, 9, 72, 69], tracks: [-51, -60.5] },
+    wide: { board: [-74, -64, 74, 42], word: [['hourpeg', 13]], size: [112, 'hourpeg'], holes: [-72, 6, 72, 36], tracks: [-20, -28.5] },
+    tall: { board: [-74, -112, 74, 92], word: [['hour', 41], ['peg', 18]], size: [63, 'hour'], holes: [-72, 9, 72, 69], tracks: [-51, -60.5] },
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canvas = document.querySelector('.stage');
@@ -33,17 +33,20 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
                 blockers += blocks;
                 depths += depth * blocks;
             }
-            if ( blockers < 0.5 ) return 1.0;
+            float pool = mix( 0.16, 1.0, 1.0 - smoothstep( 0.05, 0.42, distance( coord.xy, vec2( 0.47, 0.53 ) ) ) );
+            if ( blockers < 0.5 ) return pool;
             float radius = clamp( ( coord.z - depths / blockers ) * spread, 1.2 / mapSize.x, reach );
             float light = 0.0;
             for ( int i = 0; i < 26; i ++ ) {
                 float angle = float( i ) * 2.39996 + turn;
                 light += texture2DCompare( map, coord.xy + vec2( cos( angle ), sin( angle ) ) * sqrt( ( float( i ) + 0.5 ) / 26.0 ) * radius, coord.z );
             }
-            return light / 26.0;
+            return pool * light / 26.0;
         }
         float getShadow(`)
-    .replace('shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );', 'shadow = softShadow( shadowMap, shadowMapSize, shadowRadius, shadowCoord.xyz );');
+    .replace('shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );', 'shadow = softShadow( shadowMap, shadowMapSize, shadowRadius, shadowCoord.xyz );')
+    // Fora do quadro da luz fica a penumbra, não o sol.
+    .replace('if ( frustumTest ) {', 'if ( ! frustumTest ) shadow = 0.16;\nif ( frustumTest ) {');
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
@@ -54,7 +57,7 @@ renderer.setClearColor(COLORS.wall);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(26, 1, 1, 1600);
-const key = new THREE.DirectionalLight(0xfff1e4, 3.1);
+const key = new THREE.DirectionalLight(0xffeadb, 4.4);
 const LIGHT = new THREE.Vector3(-0.62, 0.6, 0.72).normalize();
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
@@ -64,29 +67,37 @@ key.shadow.bias = -0.0006;
 key.shadow.normalBias = 0.05;
 scene.add(key, key.target);
 
-/* O estúdio que aparece refletido na laca: sala escura e três caixas de luz. */
+/* O estúdio que aparece refletido na laca: sala escura, luz devolvida pela placa e caixas de luz compridas. */
 function studio() {
     const room = new THREE.Scene();
-    room.add(new THREE.Mesh(new THREE.SphereGeometry(40, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.13, 0.14), side: THREE.BackSide })));
-    for (const [x, y, z, width, height, power] of [[-16, 12, 17, 15, 9, 11], [22, 2, 9, 3, 24, 7], [2, 25, 9, 30, 2.5, 6], [-4, -20, 20, 22, 4, 1.6]]) {
+    const shell = new THREE.SphereGeometry(60, 32, 24);
+    shell.setAttribute('color', new THREE.BufferAttribute(new Float32Array(Array.from({ length: shell.attributes.position.count }, (_, index) => {
+        const height = shell.attributes.position.getZ(index) / 60;
+
+        return height < 0 ? [0.5, 0.07, 0.12] : [0.16 + height * 0.05, 0.12, 0.13];
+    }).flat()), 3));
+    room.add(new THREE.Mesh(shell, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+    // Posição, tamanho, giro e força de cada caixa.
+    for (const [x, y, z, width, height, turn, power] of [[-9, 14, 26, 5, 34, -0.5, 7], [13, 16, 24, 1.6, 40, -0.5, 5], [-26, 6, 9, 9, 16, 0, 9], [28, -2, 7, 3, 22, 0, 6], [0, -26, 9, 34, 3, 0, 2.2]]) {
         const box = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(power), side: THREE.DoubleSide }));
         box.position.set(x, y, z);
         box.lookAt(0, 0, 0);
+        box.rotateZ(turn);
         room.add(box);
     }
     const generator = new THREE.PMREMGenerator(renderer);
-    const { texture } = generator.fromScene(room, 0.015, 0.1, 100);
+    const { texture } = generator.fromScene(room, 0.012, 0.1, 100);
     generator.dispose();
 
     return texture;
 }
-scene.environment = studio();
-scene.environmentIntensity = 0.85;
+const reflections = studio();
 
 const lacquer = (color, options = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.07, ...options });
-const materials = {
+const REFLECTS = { panel: 0.42, hole: 0.42, wall: 0.3, closed: 0.4, steel: 1.5, print: 0.5 };
+const materials = Object.fromEntries(Object.entries({
     panel: new THREE.MeshPhysicalMaterial({ color: COLORS.panel, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.34 }),
-    wall: new THREE.MeshStandardMaterial({ color: COLORS.wall, roughness: 0.95, envMapIntensity: 0.6 }),
+    wall: new THREE.MeshStandardMaterial({ color: COLORS.wall, roughness: 0.95 }),
     closed: new THREE.MeshStandardMaterial({ color: COLORS.closed, roughness: 0.7 }),
     blush: lacquer(COLORS.blush),
     mine: lacquer(COLORS.mine),
@@ -95,7 +106,7 @@ const materials = {
     ink: new THREE.MeshStandardMaterial({ color: COLORS.ink, roughness: 0.6 }),
     steel: new THREE.MeshStandardMaterial({ color: COLORS.steel, roughness: 0.24, metalness: 1 }),
     hole: new THREE.MeshPhysicalMaterial({ color: COLORS.panel, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.34, vertexColors: true, side: THREE.DoubleSide }),
-};
+}).map(([name, material]) => [name, Object.assign(material, { envMap: reflections, envMapIntensity: REFLECTS[name] ?? 0.9 })]));
 
 const textWidth = (text) => [...text].reduce((total, letter) => total + GLYPHS[letter][0], 0);
 
@@ -223,7 +234,7 @@ function addBoard(group, [left, bottom, right, top], openings) {
         shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vBoard;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBoard = position.xy;');
         shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vBoard; uniform vec4 openings[ ${openings.length} ];`)
             .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-                for ( int i = 0; i < ${openings.length}; i ++ ) if ( all( greaterThan( vBoard, openings[ i ].xy ) ) && all( lessThan( vBoard, openings[ i ].zw ) ) ) discard;`);
+                for ( int i = 0; i < ${openings.length}; i ++ ) if ( all( greaterThan( vBoard, openings[ i ].xy + 0.08 ) ) && all( lessThan( vBoard, openings[ i ].zw - 0.08 ) ) ) discard;`);
     };
     const board = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 3, bevelThickness: 0.7, bevelSize: 0.7, bevelSegments: 5, curveSegments: 16 }).translate(0, 0, -3.7), material);
     board.receiveShadow = true;
@@ -432,22 +443,22 @@ document.addEventListener('booking', syncBooking);
 /* Onde a câmera para em cada seção. A largura é a do quadro, em furos; shift tira o assunto do centro. */
 const SHOTS = {
     wide: {
-        hero: { at: [0, -4, 0], width: 121, height: 74, pitch: 20, yaw: 0, shift: [0, 0], blur: 0.25 },
-        minutes: { at: [-43.5, -20, 2], width: 44, pitch: 54, yaw: -30, shift: [0.16, 0.2], blur: 1 },
-        minutesIn: { at: [-43.5, -20, 1], width: 33, pitch: 46, yaw: -14, shift: [0.14, 0.2], blur: 1 },
-        booking: { at: [0, -20, 1], width: 50, pitch: 43, yaw: 9, shift: [0.04, -0.05], blur: 0.9, follows: true },
-        proof: { at: [20, -24, 0], width: 80, pitch: 48, yaw: 34, shift: [0.1, 0.36], blur: 1 },
-        agenda: { at: [34, -8, 0], width: 60, pitch: 40, yaw: 12, shift: [0, 0.3], blur: 1 },
-        install: { at: [0, -8, 0], width: 300, pitch: 34, yaw: -34, shift: [0.24, 0.02], blur: 0 },
+        hero: { at: [0, -3.5, 0], width: 110, height: 68, pitch: 20, yaw: 0, shift: [0, 0], blur: 0.25, dim: 1 },
+        minutes: { at: [-43.5, -20, 2], width: 40, pitch: 52, yaw: -24, shift: [0.2, 0.22], blur: 1, dim: 1 },
+        minutesIn: { at: [-43.5, -20, 1], width: 31, pitch: 47, yaw: -14, shift: [0.17, 0.2], blur: 1, dim: 1 },
+        booking: { at: [0, -20, 1], width: 48, pitch: 50, yaw: 9, shift: [0.04, -0.04], blur: 0.9, dim: 1, follows: true },
+        proof: { at: [16, -22, 0], width: 70, pitch: 56, yaw: 26, shift: [0.1, 0.3], blur: 1.5, dim: 0.42 },
+        agenda: { at: [44, -24, 0], width: 70, pitch: 50, yaw: 8, shift: [0, -0.2], blur: 1.5, dim: 0.42 },
+        install: { at: [0, -10, 0], width: 262, pitch: 34, yaw: -34, shift: [0.24, 0], blur: 0, dim: 1 },
     },
     tall: {
-        hero: { at: [0, -4, 0], width: 70, height: 138, pitch: 14, yaw: 0, shift: [0, 0], blur: 0.2 },
-        minutes: { at: [-43.5, -51, 2], width: 21, pitch: 56, yaw: -38, shift: [0.04, 0.2], blur: 1 },
-        minutesIn: { at: [-43.5, -51, 1], width: 16, pitch: 48, yaw: -22, shift: [0, 0.2], blur: 1 },
-        booking: { at: [0, -51, 1], width: 18, pitch: 44, yaw: 10, shift: [0, -0.24], blur: 0.9, follows: true },
-        proof: { at: [20, -51, 0], width: 34, pitch: 48, yaw: 34, shift: [0, 0.4], blur: 1 },
-        agenda: { at: [34, -30, 0], width: 30, pitch: 40, yaw: 12, shift: [0, 0.4], blur: 1 },
-        install: { at: [0, -14, 0], width: 200, pitch: 34, yaw: -34, shift: [0, -0.3], blur: 0 },
+        hero: { at: [0, -4, 0], width: 70, height: 138, pitch: 14, yaw: 0, shift: [0, 0], blur: 0.2, dim: 1 },
+        minutes: { at: [-43.5, -51, 2], width: 19, pitch: 54, yaw: -30, shift: [0.04, 0.17], blur: 1, dim: 1 },
+        minutesIn: { at: [-43.5, -51, 1], width: 15, pitch: 48, yaw: -18, shift: [0, 0.15], blur: 1, dim: 1 },
+        booking: { at: [0, -51, 1], width: 18, pitch: 50, yaw: 12, shift: [0, -0.13], blur: 0.9, dim: 1, follows: true },
+        proof: { at: [16, -53, 0], width: 34, pitch: 56, yaw: 26, shift: [0, 0.3], blur: 1.5, dim: 0.42 },
+        agenda: { at: [40, -55, 0], width: 34, pitch: 50, yaw: 8, shift: [0, -0.2], blur: 1.5, dim: 0.42 },
+        install: { at: [0, -10, 0], width: 190, pitch: 34, yaw: -34, shift: [0, -0.3], blur: 0, dim: 1 },
     },
 };
 const names = sections.flatMap(({ dataset }) => dataset.shot.split(' '));
@@ -506,6 +517,7 @@ function aim() {
     lens.uniforms.near.value = camera.near;
     lens.uniforms.far.value = camera.far;
     lens.uniforms.blur.value = mix((shot) => shot.blur);
+    lens.uniforms.dim.value = mix((shot) => shot.dim);
 
     // Seção dos 5 minutos: o pino desce com a rolagem.
     const scrub = clamp(progress - names.indexOf('minutes'), -1, 1);
@@ -516,15 +528,26 @@ function aim() {
     if (booking.stage === 'choosing' && tweens.size === 0) pose(world.mine, HOVER + Math.max(BOOKING - progress, 0) * 34 + Math.max(progress - BOOKING - 1, 0) * 90);
 }
 
+/* O texto de uma parada some enquanto a câmera viaja, para não passar por cima das peças. */
+function fadeTexts() {
+    let index = 0;
+    for (const section of sections) {
+        const count = section.dataset.shot.split(' ').length;
+        const away = Math.max(index - progress, progress - (index + count - 1), 0);
+        section.style.setProperty('--near', clamp(1.5 - away * 3.4, 0, 1).toFixed(3));
+        index += count;
+    }
+}
+
 /* A lente: desfoque pela distância, tom e grão fino num passe só. */
 const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1) });
 const lens = new THREE.ShaderMaterial({
     depthTest: false,
-    uniforms: { image: { value: target.texture }, depths: { value: target.depthTexture }, size: { value: new THREE.Vector2() }, focus: { value: 1 }, near: { value: 1 }, far: { value: 2 }, blur: { value: 0 } },
+    uniforms: { image: { value: target.texture }, depths: { value: target.depthTexture }, size: { value: new THREE.Vector2() }, focus: { value: 1 }, near: { value: 1 }, far: { value: 2 }, blur: { value: 0 }, dim: { value: 1 } },
     vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
     fragmentShader: `
         varying vec2 at;
-        uniform sampler2D image; uniform sampler2D depths; uniform vec2 size; uniform float focus; uniform float near; uniform float far; uniform float blur;
+        uniform sampler2D image; uniform sampler2D depths; uniform vec2 size; uniform float focus; uniform float near; uniform float far; uniform float blur; uniform float dim;
         float away( vec2 uv ) { float z = texture2D( depths, uv ).x; return near * far / ( far - z * ( far - near ) ); }
         float circle( float distance ) { return min( abs( distance - focus ) / distance * blur * size.y * 0.05, size.y * 0.013 ); }
         void main() {
@@ -548,7 +571,7 @@ const lens = new THREE.ShaderMaterial({
             }
             color /= total;
             vec2 middle = at - 0.5;
-            color *= 1.0 - dot( middle, middle ) * 0.5;
+            color *= dim * ( 1.0 - dot( middle, middle ) * 0.7 );
             gl_FragColor = vec4( color, 1.0 );
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
@@ -587,12 +610,13 @@ let slow = 0;
 function wake() {
     if (running || document.hidden || progress === null) return;
     running = true;
-    last = performance.now();
+    last = 0;
+    canvas.toggleAttribute('data-moving', true);
     requestAnimationFrame(tick);
 }
 
 function tick(now) {
-    const delta = Math.max(now - last, 0) / 1000;
+    const delta = last ? Math.max(now - last, 0) / 1000 : 1 / 60;
     last = now;
     for (const tween of tweens) {
         const at = clamp((now - tween.starts) / 1000 / tween.seconds, 0, 1);
@@ -600,8 +624,13 @@ function tick(now) {
         tween.step(at);
     }
     const spots = spot(booking);
-    const near = (value, wanted, speed) => (reduced || Math.abs(wanted - value) < 0.0006 ? wanted : wanted + (value - wanted) * Math.exp(-delta * speed));
-    const before = [progress, pointer.atX, pointer.atY, follow.x, follow.y, world.mine.position.x, world.mine.position.y].join();
+    let moves = tweens.size > 0;
+    const near = (value, wanted, speed) => {
+        if (reduced || Math.abs(wanted - value) < 0.0006) return wanted;
+        moves = true;
+
+        return wanted + (value - wanted) * Math.exp(-delta * speed);
+    };
     progress = near(progress, goal(), 6);
     pointer.atX = near(pointer.atX, pointer.x, 4);
     pointer.atY = near(pointer.atY, pointer.y, 4);
@@ -609,22 +638,23 @@ function tick(now) {
     follow.y = near(follow.y, spots.y, 5);
     world.mine.position.set(near(world.mine.position.x, spots.x, 14), near(world.mine.position.y, spots.y, 14), 0);
     world.rival.position.copy(world.mine.position);
-    const moves = tweens.size > 0 || before !== [progress, pointer.atX, pointer.atY, follow.x, follow.y, world.mine.position.x, world.mine.position.y].join();
 
     // Em máquina lenta a cena perde definição só enquanto anda. Parada, o último quadro sai inteiro.
     slow = moves && delta > 0.034 ? slow + 1 : Math.max(slow - 0.2, 0);
-    if (moves && slow > 6 && view.scale > 0.5) {
+    if (moves && view.scale > 0.5 && (slow > 6 || delta > 0.12)) {
+        scaleTo(delta > 0.12 ? 0.5 : view.scale - 0.25);
         slow = 0;
-        scaleTo(view.scale - 0.25);
     }
     if (!moves && view.scale < 1) scaleTo(1);
 
     aim();
+    if (!reduced) fadeTexts();
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
     renderer.render(screen, flat);
     running = moves && !document.hidden;
+    canvas.toggleAttribute('data-moving', running);
     if (running) requestAnimationFrame(tick);
 }
 

@@ -16,7 +16,7 @@
         if (document.createElement('canvas').getContext('webgl2')) root.add('scene');
     </script>
     <script type="module" src="booking.js"></script>
-    <script type="module" src="scene.js" onerror="root.remove('scene')"></script>
+    <script type="module">if (root.contains('scene')) import('./scene.js').catch(() => root.remove('scene'));</script>
 </head>
 <body>
     <canvas class="stage" aria-hidden="true"></canvas>
