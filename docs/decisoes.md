@@ -252,6 +252,18 @@ O plano foi reprovado com 13 pontos. Todos procedem e foram corrigidos em `objet
 - **O painel no lugar da coluna de celular.** A página anterior era uma coluna de 500 px no computador e não dizia o que era o produto. A nova é uma cena em Three.js: um furo a cada 5 minutos, uma reserva é um pino com um dente por furo, e o pino do segundo cliente bate e fica em cima. É a regra do banco em objeto.
 - **Só o Three.js 0.180.0, sem GSAP nem Lenis.** A câmera é uma interpolação entre paradas ligada à rolagem nativa. A 0.180.0 ainda traz o arquivo `.min.js` pronto no npm e a sombra é um trecho de GLSL trocável; as mais novas não servem sem build.
 - **Desenha só quando algo se mexe.** Parada, a cena não gasta placa de vídeo. Em máquina lenta perde definição enquanto anda e o último quadro sai inteiro.
-- **Sem WebGL ou sem JavaScript, fotos da própria cena.** `scene-*.webp` saem de `node qa/page.mjs stills`. A reserva funciona sem WebGL, só com o formulário.
-- **`qa/page.mjs` confere a página nova** com mouse, toque, teclado e sem WebGL. `qa/site.mjs` ainda descreve a anterior.
+- **Sem WebGL ou sem JavaScript, fotos da própria cena.** A reserva funciona sem WebGL, com uma foto para cada passo. As fotos (`scene-*.webp`) foram tiradas com o texto da página escondido; quem mudar a cena precisa tirar outras.
 - **Special Gothic Expanded One nos títulos e Special Gothic no texto,** as duas OFL e em WOFF2, com a licença em `site/assets/special-gothic.txt`. O vinho laqueado, o rosa dos pinos, o laranja de quem visita e o azul do segundo cliente substituem a ficha antiga desta página no `DESIGN.md`, revogada pelo dono.
+
+### Acabamento da página
+
+- **A demonstração fica presa por mais de uma tela.** Quem rola de 0,75 em 0,75 de janela passa por ela inteira. O formulário em uso nunca fica transparente.
+- **A recusa é o ponto alto:** o painel passa de vinho para azul, a palavra ocupa a largura e o aviso é o do produto. Depois Bruno escolhe outro horário, e o pino dele fica ao lado do seu.
+- **As telas do cliente passam na horizontal,** cinco, do serviço à reserva. A agenda começa colada na reserva de Marina e abre até a largura toda. As telas saem de `qa/record.mjs`, com o produto rodando.
+- **O texto some enquanto a câmera viaja.** O nome sai de cena nas seções do meio, e os pinos da gravação sobem na velocidade da rolagem. Sem isso, texto rosa cruzava peça rosa.
+- **O vídeo tem um botão só,** no lugar da barra do navegador, que cobria a recusa. Sem JavaScript a barra volta. Ele não toca sozinho.
+- **Em tela de toque a cena usa menos amostras** de sombra e de desfoque e até 1,25 ponto por pixel; no resto, até 1,5.
+- **A faixa lisa de 112 px das fotos de rolagem era da captura.** Fotografada durante a rolagem, a parada tem 111 linhas lisas no alto; a mesma parada, depois de a cena parar, tem zero. O topo da tela de desenho ficou em 0 em todas.
+- **A Special Gothic Expanded teve a altura de linha reduzida no arquivo** (de 1,30 para 1,00). O desenho das letras não mudou. A caixa invisível de cada linha passava por cima da vizinha.
+- **`qa/site.mjs` foi reescrito para a página nova.** Entram a reserva até o desfecho, sem WebGL, o contraste contra o que a cena desenha, em movimento e em cada passo, e a conta de desenhos com a cena parada. A página tem um tema só: cada largura roda uma vez no escuro com movimento e uma no claro com movimento reduzido, e as fotos `site-*-dark.jpg` saíram.
+- **No CI ele roda com `xvfb-run`.** Sem uma tela, mesmo virtual, o Firefox não abre WebGL e só a versão sem cena seria conferida.

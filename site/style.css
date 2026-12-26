@@ -126,7 +126,8 @@ html:not(.scene) .still { display: block; }
 .booking:not([data-stage='choosing']) .booking-title p { display: none; }
 .console form { display: grid; grid-template-columns: 25rem 1fr auto; gap: 1.25rem clamp(1.5rem, 3vw, 3.5rem); align-items: end; }
 .choices { display: grid; gap: 1.1rem; }
-fieldset { border: 0; padding: 0; min-width: 0; }
+/* Sem a altura mínima, o Safari sobe a legenda para cima do texto anterior. */
+fieldset { border: 0; padding: 0; min-width: 0; min-height: min-content; }
 legend { padding: 0 0 0.5rem; font-weight: 600; }
 .chips { display: flex; gap: 0.5rem; }
 .chip { position: relative; display: block; cursor: pointer; }
@@ -251,7 +252,7 @@ pre { max-width: 100%; padding: clamp(1.25rem, 2vw, 2rem); border-radius: 1.25re
     .intro h1 { font-size: calc(var(--unit) * 2.72); }
     .pitch { grid-area: auto; line-height: 1.32; }
     .intro .button { min-height: 3.25rem; padding-inline: 1.5rem; font-size: 1.125rem; }
-    .install { justify-content: end; padding-top: 40svh; background: linear-gradient(transparent 22svh, var(--lacquer-deep) 42svh); }
+    .install { justify-content: end; padding-top: 45svh; background: linear-gradient(transparent 36svh, var(--lacquer-deep) 45svh); }
     html:not(.scene) .install { padding-top: var(--bar); }
     .sheet { --x: 78.5; --y: 49.8; --tall: 177.87; --zoom: 2.2; }
     .mark { left: 57.8%; top: 45.3%; width: 41.5%; height: 9%; border-radius: 1.4vw; }
